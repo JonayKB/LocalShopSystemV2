@@ -30,6 +30,7 @@ import {
   Sprout,
   Store,
 } from 'lucide-react'
+import NewsSection from '../components/NewsSection'
 import '../styles/home.css'
 
 type Props = {}
@@ -333,6 +334,8 @@ const HomeScreen = (props: Props) => {
             <BotanicalMark reduced={reduced} />
           </div>
         </section>
+
+        <NewsSection reduced={reduced} />
 
         <motion.div
           id="secciones"

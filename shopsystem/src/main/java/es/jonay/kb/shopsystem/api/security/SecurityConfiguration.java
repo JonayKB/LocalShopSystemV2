@@ -60,6 +60,8 @@ public class SecurityConfiguration {
 						.requestMatchers(HttpMethod.POST, "/auth/login", "/auth/refresh", "/auth/logout").permitAll()
 						// Imágenes de productos y categorías: públicas (solo lectura) para que el navegador las cachee.
 						.requestMatchers(HttpMethod.GET, "/images/**").permitAll()
+						// Noticias publicadas: las ve la web pública. La gestión (/news/) exige sesión.
+						.requestMatchers(HttpMethod.GET, "/news/public").permitAll()
 						.anyRequest().authenticated())
 				.exceptionHandling(e -> e.authenticationEntryPoint((request, response, ex) -> {
 					response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
