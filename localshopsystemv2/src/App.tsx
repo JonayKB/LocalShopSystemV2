@@ -15,6 +15,7 @@ const ExportScreen = lazy(() => import('./screens/ExportScreen'));
 const StockScreen = lazy(() => import('./screens/StockScreen'));
 const GraphScreen = lazy(() => import('./screens/GraphScreen'));
 const TodayCash = lazy(() => import('./screens/TodayCash'));
+const NewsScreen = lazy(() => import('./screens/NewsScreen'));
 
 function App() {
   return (
@@ -36,6 +37,7 @@ function App() {
                   <Route path="stock" element={<StockScreen />} />
                   <Route path="graphs" element={<GraphScreen />} />
                   <Route path="today-cash" element={<TodayCash />} />
+                  <Route path="news" element={<NewsScreen />} />
                 </Route>
               </Routes>
             </Suspense>

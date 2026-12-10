@@ -7,6 +7,7 @@ import {
   LineChart,
   LogOut,
   Menu,
+  Newspaper,
   Package,
   Receipt,
   ShoppingBag,
@@ -30,6 +31,7 @@ const GROUPS = [
     links: [
       { to: 'items', label: 'Productos', icon: Package },
       { to: 'stock', label: 'Stock', icon: Boxes },
+      { to: 'news', label: 'Noticias', icon: Newspaper },
     ],
   },
   {

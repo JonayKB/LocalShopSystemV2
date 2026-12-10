@@ -98,7 +98,7 @@ class V2MigrationTest {
     }
 
     private void migrateV2() {
-        flyway("latest").migrate();
+        flyway("2").migrate();
     }
 
     @Test
