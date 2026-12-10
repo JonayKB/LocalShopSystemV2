@@ -139,3 +139,7 @@ dist
 .vscode
 
 database.sql
+
+# Fotos de noticias subidas desde el panel y miniaturas generadas por el servidor
+uploads/noticia_*
+uploads/.thumbs/
