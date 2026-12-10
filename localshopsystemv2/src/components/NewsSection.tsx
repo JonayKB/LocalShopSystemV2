@@ -14,6 +14,9 @@ const cardItem: Variants = {
 
 const fmtDate = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })
 
+/** Cada cuánto se comprueba si hay cambios en las noticias. */
+const REFRESH_MS = 30_000
+
 /** Textos más largos que esto se recortan con «Leer más». */
 const LONG_BODY = 260
 
@@ -58,18 +61,40 @@ const NewsCard = ({ news, featured, reduced }: { news: News; featured: boolean; 
 }
 
 /**
- * Noticias de la web pública. Si no hay ninguna publicada (o la API no responde), la
+ * Noticias de la web pública, en el orden del panel. Si no hay ninguna publicada (o la API no responde), la
  * sección no se pinta: la página sigue igual que antes.
  */
 const NewsSection = ({ reduced }: { reduced: boolean }) => {
   const [news, setNews] = useState<News[]>([])
 
+  // Se actualiza sola: cada 30 s mientras la pestaña está visible y al volver a ella.
+  // Solo repinta si algo ha cambiado (orden, texto, foto...), para no repetir animaciones.
   useEffect(() => {
     let alive = true
-    NewsRepository.getPublished()
-      .then(list => { if (alive && Array.isArray(list)) setNews(list) })
-      .catch(() => undefined)
-    return () => { alive = false }
+    let last = ''
+    const refresh = () => {
+      if (document.visibilityState === 'hidden') return
+      NewsRepository.getPublished()
+        .then(list => {
+          if (!alive || !Array.isArray(list)) return
+          const key = JSON.stringify(list)
+          if (key !== last) {
+            last = key
+            setNews(list)
+          }
+        })
+        .catch(() => undefined)
+    }
+    refresh()
+    const timer = window.setInterval(refresh, REFRESH_MS)
+    document.addEventListener('visibilitychange', refresh)
+    window.addEventListener('focus', refresh)
+    return () => {
+      alive = false
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', refresh)
+      window.removeEventListener('focus', refresh)
+    }
   }, [])
 
   if (news.length === 0) {

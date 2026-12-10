@@ -8,7 +8,7 @@ class NewsRepository {
    * no debe depender de la sesión del panel (ni redirigir al login si caduca).
    */
   static async getPublished(): Promise<News[]> {
-    const response = await fetch(BaseInfoRepository.BASE_URL + "news/public");
+    const response = await fetch(BaseInfoRepository.BASE_URL + "news/public", { cache: "no-store" });
     if (!response.ok) {
       throw new Error(`HTTP ${response.status}`);
     }
@@ -22,6 +22,12 @@ class NewsRepository {
 
   async save(news: News): Promise<News> {
     const response = await api.post<News>("news/", news);
+    return response.data;
+  }
+
+  /** Guarda el orden: ids de todas las noticias, de la primera a la última. */
+  async reorder(ids: number[]): Promise<News[]> {
+    const response = await api.put<News[]>("news/order", ids);
     return response.data;
   }
 

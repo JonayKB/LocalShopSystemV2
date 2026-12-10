@@ -3,6 +3,8 @@ package es.jonay.kb.shopsystem;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -80,6 +82,36 @@ class NewsIntegrationTest {
     }
 
     @Test
+    void reordenarCambiaElOrdenDeLaWebYLasNuevasVanArriba() throws Exception {
+        long a = idOf(saveNews("{\"title\":\"A\",\"body\":\"x\"}"));
+        long b = idOf(saveNews("{\"title\":\"B\",\"body\":\"x\"}"));
+        long c = idOf(saveNews("{\"title\":\"C\",\"body\":\"x\"}"));
+        // Por defecto, la más nueva primero
+        mvc.perform(at(get(CTX + "/news/public"))).andExpect(jsonPath("$[0].id").value(c))
+                .andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("no-store")));
+
+        reorder("[%d,%d,%d]".formatted(a, c, b)).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(a)).andExpect(jsonPath("$[2].id").value(b));
+        mvc.perform(at(get(CTX + "/news/public"))).andExpect(jsonPath("$[0].id").value(a))
+                .andExpect(jsonPath("$[1].id").value(c)).andExpect(jsonPath("$[2].id").value(b));
+
+        // Editar no mueve la noticia; una nueva entra arriba del todo
+        saveNews("{\"id\":%d,\"title\":\"B2\",\"body\":\"y\"}".formatted(b)).andExpect(status().isOk());
+        long d = idOf(saveNews("{\"title\":\"D\",\"body\":\"x\"}"));
+        mvc.perform(at(get(CTX + "/news/"))).andExpect(jsonPath("$[0].id").value(d))
+                .andExpect(jsonPath("$[1].id").value(a)).andExpect(jsonPath("$[3].id").value(b));
+
+        // Lista incompleta, repetida o con ids que no existen: rechazada
+        reorder("[%d,%d,%d]".formatted(a, b, c)).andExpect(status().isBadRequest());
+        reorder("[%d,%d,%d,%d]".formatted(a, a, b, c)).andExpect(status().isBadRequest());
+        reorder("[%d,%d,%d,999999]".formatted(a, b, c)).andExpect(status().isBadRequest());
+    }
+
+    private ResultActions reorder(String ids) throws Exception {
+        return mvc.perform(at(put(CTX + "/news/order")).contentType(MediaType.APPLICATION_JSON).content(ids));
+    }
+
+    @Test
     void validaCamposEImagenUnica() throws Exception {
         saveNews("{\"title\":\" \",\"body\":\"x\"}").andExpect(status().isBadRequest());
         saveNews("{\"title\":\"x\",\"body\":\"\"}").andExpect(status().isBadRequest());
@@ -97,5 +129,7 @@ class NewsIntegrationTest {
         mvc.perform(at(get(CTX + "/news/"))).andExpect(status().isUnauthorized());
         saveNews("{\"title\":\"x\",\"body\":\"x\"}").andExpect(status().isUnauthorized());
         mvc.perform(at(delete(CTX + "/news/1"))).andExpect(status().isUnauthorized());
+        mvc.perform(at(put(CTX + "/news/order")).contentType(MediaType.APPLICATION_JSON).content("[]"))
+                .andExpect(status().isUnauthorized());
     }
 }

@@ -1847,17 +1847,54 @@
 }
 
 /* ---------- Noticias (web pública) ---------- */
+.news-list {
+  display: flex;
+  flex-direction: column;
+}
+
 .news-row {
+  position: relative;
   display: grid;
-  grid-template-columns: 112px minmax(0, 1fr) auto;
+  grid-template-columns: 28px 112px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 16px;
-  padding: 14px 0;
+  gap: 14px;
+  padding: 14px 8px 14px 0;
+  background: var(--surface);
   border-bottom: 1px solid var(--border);
+  border-radius: var(--radius-sm);
 }
 
 .news-row:last-child {
   border-bottom: none;
+}
+
+.news-handle {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 44px;
+  padding: 0;
+  color: var(--muted);
+  background: none;
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: grab;
+  touch-action: none;
+}
+
+.news-handle:hover,
+.news-handle:focus-visible {
+  color: var(--text);
+  background: var(--surface-2);
+}
+
+.news-handle:active {
+  cursor: grabbing;
+}
+
+.news-badge.is-featured {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
 }
 
 .news-row img {
@@ -1930,7 +1967,7 @@
 
 @media (max-width: 640px) {
   .news-row {
-    grid-template-columns: 80px minmax(0, 1fr);
+    grid-template-columns: 28px 80px minmax(0, 1fr);
   }
   .news-row img {
     width: 80px;

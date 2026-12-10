@@ -30,6 +30,10 @@ public class News {
     @Column(nullable = false)
     private boolean published = true;
 
+    /** Orden manual: menor = antes (la primera es la destacada en la web). */
+    @Column(nullable = false)
+    private int position;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -74,6 +78,14 @@ public class News {
 
     public void setPublished(boolean published) {
         this.published = published;
+    }
+
+    public int getPosition() {
+        return position;
+    }
+
+    public void setPosition(int position) {
+        this.position = position;
     }
 
     public Instant getCreatedAt() {

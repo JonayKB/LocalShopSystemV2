@@ -1,7 +1,6 @@
 package es.jonay.kb.shopsystem.web;
 
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
@@ -9,6 +8,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -27,12 +27,13 @@ public class NewsController {
         this.newsService = newsService;
     }
 
-    /** Público: noticias publicadas, de la más reciente a la más antigua. */
+    /**
+     * Público: noticias publicadas en el orden del panel. Sin caché: la web las vuelve a pedir
+     * cada poco y al volver a la pestaña, y un cambio en el panel debe verse enseguida.
+     */
     @GetMapping("/public")
     public ResponseEntity<List<NewsDto>> published() {
-        return ResponseEntity.ok()
-                .cacheControl(CacheControl.maxAge(60, TimeUnit.SECONDS).cachePublic())
-                .body(newsService.findPublished());
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(newsService.findPublished());
     }
 
     /** Panel: todas, incluidas las ocultas. */
@@ -44,6 +45,12 @@ public class NewsController {
     @PostMapping("/")
     public NewsDto save(@RequestBody NewsDto news) {
         return newsService.save(news);
+    }
+
+    /** Orden nuevo: ids de todas las noticias, de la primera a la última. */
+    @PutMapping("/order")
+    public List<NewsDto> reorder(@RequestBody List<Long> ids) {
+        return newsService.reorder(ids);
     }
 
     @DeleteMapping("/{id}")
