@@ -76,7 +76,11 @@ jobs:
   # ------------------------------------------------------------------ despliegue
   # CAMBIO: antes ssh con contraseña/clave a serverkb (appleboy/ssh-action) con el
   # script inline. Ahora entra al VPS con la clave de despliegue, que solo puede lanzar
-  # "kiosco <tag>". El VPS hace lo mismo que el script viejo:
+  # las acciones de kb-deploy. El SSH del VPS solo se alcanza por WireGuard: antes de
+  # desplegar se levanta el túnel (.github/actions/vps-connect, igual que en KB-Slot-Engine).
+  #   Secrets: WG_CONFIG (peer de CI), VPS_DEPLOY_KEY, VPS_KNOWN_HOSTS (con la IP de la WireGuard)
+  #   Variable: VPS_HOST (IP del VPS dentro de la WireGuard)
+  # Con "kiosco <tag>" el VPS hace lo mismo que el script viejo:
   #   1) copia de la BD antes de desplegar (/srv/kiosco/backups/pre-deploy, 30 días)
   #   2) docker compose pull + up -d con IMAGE_TAG=<commit>, sin parar antes
   #   3) espera a que shop-app esté "healthy"; si no, enseña el log y falla
@@ -87,12 +91,17 @@ jobs:
     runs-on: ubuntu-latest
     environment: production
     steps:
-      - name: Clave SSH
-        run: |
-          mkdir -p ~/.ssh
-          echo "${{ secrets.VPS_DEPLOY_KEY }}" > ~/.ssh/deploy
-          chmod 600 ~/.ssh/deploy
-          echo "${{ secrets.VPS_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+      # Solo para tener la acción local vps-connect
+      - uses: actions/checkout@v4
+
+      - name: Conectar al VPS (WireGuard + clave SSH)
+        timeout-minutes: 5
+        uses: ./.github/actions/vps-connect
+        with:
+          wg-config: ${{ secrets.WG_CONFIG }}
+          ssh-key: ${{ secrets.VPS_DEPLOY_KEY }}
+          known-hosts: ${{ secrets.VPS_KNOWN_HOSTS }}
+          host: ${{ vars.VPS_HOST }}
 
       - name: Desplegar en el VPS
         timeout-minutes: 15

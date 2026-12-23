@@ -79,7 +79,9 @@ Cada push a `main`:
 
 1. ejecuta los tests del backend y del frontend;
 2. construye y publica `jonaykb/shop-app` y `jonaykb/shop-web` con la etiqueta del commit y `latest`;
-3. en el servidor: **copia de la base de datos** en `~/backups/pre-deploy-*`, `docker compose pull`,
+3. se conecta al VPS por WireGuard (su SSH no es accesible desde internet; ver
+   `.github/actions/vps-connect`) y lanza `kb-deploy kiosco <commit>`;
+4. en el servidor: **copia de la base de datos** en `/srv/kiosco/backups/pre-deploy`, `docker compose pull`,
    `docker compose up -d` (sin parar antes) y espera a que la API esté sana. Si no arranca, el job
    falla y muestra el log.
 
@@ -88,9 +90,13 @@ Secretos y variables del repositorio (GitHub → Settings → Secrets and variab
 | Nombre | Tipo | Para qué |
 |---|---|---|
 | `DOCKER_HUB_USERNAME`, `DOCKER_HUB_ACCESS_TOKEN` | secret | publicar las imágenes |
-| `SSH_HOST`, `SSH_USER` | variable | servidor |
-| `SSH_KEY` | secret | **recomendado**: clave privada SSH para desplegar |
-| `SSH_PASSWORD` | secret | alternativa mientras no haya `SSH_KEY` |
+| `WG_CONFIG` | secret | configuración `wg-quick` del peer de WireGuard de este repositorio (`10.8.0.251`) |
+| `VPS_HOST` | variable | IP del VPS dentro de la WireGuard (`10.8.0.1`) |
+| `VPS_KNOWN_HOSTS` | secret | línea de `known_hosts` del VPS con esa IP |
+| `VPS_DEPLOY_KEY` | secret | clave SSH del usuario `deploy`, que solo puede lanzar `kb-deploy` |
+
+`WG_CONFIG`, `VPS_HOST` y `VPS_KNOWN_HOSTS` van en el entorno `production`. El peer es solo de este repositorio: si se comparte
+con otro y despliegan a la vez, se cortan entre sí.
 
 En el servidor, junto al `docker-compose.yml`, va un `.env` con todo lo de
 `shopsystem/.env.example` más `MYSQL_ROOT_PASSWORD`. `DB_URL` debe ser `jdbc:mysql://db:3306/shopdb`.
