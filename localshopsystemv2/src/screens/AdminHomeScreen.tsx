@@ -8,6 +8,7 @@ import BarcodeListener from '../components/BarcodeListener';
 import PageHeader from '../components/PageHeader';
 import Item from '../models/Item';
 import ItemRepository from '../repositories/ItemRepository';
+import { showAlert } from '../utils/dialogs';
 import CashRepository from '../repositories/CashRepository';
 import QuickButtons from '../components/QuickButtons';
 
@@ -52,7 +53,10 @@ const AdminHomeScreen = (props: Props) => {
       addItemToBasket(item);
       setOpenBasket(true);
     } else {
-      alert('Este item no esta registrado en el sistema. Por favor, registralo antes de agregarlo al carrito.');
+      await showAlert('Producto no registrado', {
+        message: `El código ${code} no está en el sistema. Dalo de alta para poder venderlo.`,
+        confirmLabel: 'Continuar',
+      });
       setOpenAddItemModal({ id: Number(code), name: '', price: 0, categoryId: 0, image: '' } as Item);
     }
   };

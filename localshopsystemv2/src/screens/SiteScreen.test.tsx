@@ -3,6 +3,7 @@ import React from 'react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import SiteScreen from './SiteScreen';
+import DialogHost from '../components/DialogHost';
 import SiteRepository from '../repositories/SiteRepository';
 import ImageRespository from '../repositories/ImageRepository';
 import { SitePage } from '../models/Site';
@@ -22,7 +23,7 @@ describe('Secciones web', () => {
     vi.spyOn(SiteRepository.prototype, 'getAll').mockImplementation(async () => page());
     save = vi.spyOn(SiteRepository.prototype, 'saveSection').mockImplementation(async s => s);
     reorder = vi.spyOn(SiteRepository.prototype, 'reorder').mockResolvedValue([]);
-    render(<MemoryRouter><SiteScreen /></MemoryRouter>);
+    render(<MemoryRouter><SiteScreen /><DialogHost /></MemoryRouter>);
     await screen.findByText('Imanes');
   });
   afterEach(() => vi.restoreAllMocks());
@@ -39,12 +40,13 @@ describe('Secciones web', () => {
     fireEvent.click(dialog.getByLabelText('Subir el texto 2'));
     fireEvent.change(dialog.getByLabelText('Añadir fotos'), { target: { files: [new File(['x'], 'IMG_0001.jpg', { type: 'image/jpeg' })] } });
     fireEvent.change(await dialog.findByLabelText('Pie de la foto 1'), { target: { value: 'El drago' } });
+    fireEvent.change(dialog.getByLabelText('Enlace de la foto 1'), { target: { value: 'www.kiosco.es/drago' } });
     expect(upload.mock.calls[0][0].name).toMatch(/^web_\d+_\w+\.jpg$/);
     await waitFor(() => expect(dialog.getByText('Guardar sección')).toBeEnabled());
     fireEvent.click(dialog.getByText('Guardar sección'));
     await waitFor(() => expect(save).toHaveBeenCalled());
     expect(save.mock.calls[0][0]).toMatchObject({
-      id: 1, icon: 'star', images: [{ name: 'subida.jpg', caption: 'El drago' }],
+      id: 1, icon: 'star', images: [{ name: 'subida.jpg', caption: 'El drago', link: 'https://www.kiosco.es/drago' }],
       lines: [{ text: 'Escríbenos', style: 'HIGHLIGHT', link: 'mailto:ana@kiosco.es' }, { text: 'Brillantes', style: 'NORMAL', link: null }],
     });
   });
@@ -54,6 +56,17 @@ describe('Secciones web', () => {
     await waitFor(() => expect(save).toHaveBeenCalledWith(expect.objectContaining({ id: 2, visible: true })));
     fireEvent.keyDown(screen.getByLabelText(/^Mover Helados/), { key: 'ArrowUp' });
     await waitFor(() => expect(reorder).toHaveBeenCalledWith([2, 1]));
+  });
+
+  test('borrar pide confirmación y cancelar no borra', async () => {
+    const remove = vi.spyOn(SiteRepository.prototype, 'deleteSection').mockResolvedValue();
+    fireEvent.click(screen.getByLabelText('Borrar Imanes'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancelar' }));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+    expect(remove).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByLabelText('Borrar Imanes'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Borrar sección' }));
+    await waitFor(() => expect(remove).toHaveBeenCalledWith(1));
   });
 
   test('si falla el guardado, se conserva lo escrito', async () => {

@@ -7,6 +7,7 @@ import ImageRespository from '../repositories/ImageRepository';
 import SiteRepository from '../repositories/SiteRepository';
 import { LineStyle, SectionImage, SiteHeader, SitePage, SiteSection } from '../models/Site';
 import { errorMessage } from '../utils/api';
+import { showConfirm } from '../utils/dialogs';
 import { fromLink, toLink } from '../utils/links';
 import { SECTION_ICONS, sectionIcon } from '../utils/sectionIcons';
 
@@ -80,8 +81,12 @@ const SiteScreen = () => {
         }
     };
 
-    const remove = (s: SiteSection) => {
-        if (window.confirm(`¿Borrar la sección "${s.title}"? No se puede deshacer. Si solo quieres quitarla un tiempo, ocúltala.`)) {
+    const remove = async (s: SiteSection) => {
+        const accepted = await showConfirm(`¿Borrar «${s.title}»?`, {
+            message: 'No se puede deshacer. Si solo quieres quitarla un tiempo, mejor ocúltala.',
+            confirmLabel: 'Borrar sección',
+        });
+        if (accepted) {
             run(() => new SiteRepository().deleteSection(s.id as number), 'No se pudo borrar la sección.');
         }
     };
@@ -224,7 +229,8 @@ const FormModal = ({ title, submitLabel, busy, error, onClose, onSubmit, childre
 type SectionModalProps = { draft: SiteSection; onClose: () => void; onSaved: () => void };
 
 const SectionModal = ({ draft, onClose, onSaved }: SectionModalProps) => {
-    const [s, setS] = useState<SiteSection>(draft);
+    /** Los enlaces de las fotos se editan sin mailto: ni tel:, igual que los de los textos. */
+    const [s, setS] = useState<SiteSection>(() => ({ ...draft, images: draft.images.map(i => ({ ...i, link: fromLink(i.link) })) }));
     /** Enlaces tal como se escriben, sin mailto: ni tel:. */
     const [links, setLinks] = useState(draft.lines.map(l => fromLink(l.link)));
     const [busy, setBusy] = useState(false);
@@ -272,7 +278,11 @@ const SectionModal = ({ draft, onClose, onSaved }: SectionModalProps) => {
         setBusy(true);
         setError(null);
         try {
-            await new SiteRepository().saveSection({ ...s, lines: s.lines.map((l, i) => ({ ...l, link: toLink(links[i] ?? '') || null })) });
+            await new SiteRepository().saveSection({
+                ...s,
+                lines: s.lines.map((l, i) => ({ ...l, link: toLink(links[i] ?? '') || null })),
+                images: s.images.map(i => ({ ...i, link: toLink(i.link ?? '') || null })),
+            });
             onSaved();
         } catch (e) {
             setError(errorMessage(e, 'No se pudo guardar la sección. Inténtalo de nuevo.'));
@@ -350,10 +360,13 @@ const SectionModal = ({ draft, onClose, onSaved }: SectionModalProps) => {
                                     </div>
                                     <input className="input" value={img.caption ?? ''} maxLength={160} placeholder="Pie de foto" aria-label={`Pie de la foto ${i + 1}`}
                                         onChange={e => setImage(i, { caption: e.target.value })} />
+                                    <input className="input" value={img.link ?? ''} maxLength={480} placeholder="Enlace al pulsarla" aria-label={`Enlace de la foto ${i + 1}`}
+                                        onChange={e => setImage(i, { link: e.target.value })} />
                                 </li>
                             ))}
                         </ul>
                     )}
+                    {s.images.length > 0 && <span className="field-hint">El enlace de cada foto es opcional: correo, teléfono o web. Sin enlace, pulsarla no hace nada.</span>}
                     {s.images.length < MAX_IMAGES && (
                         <label className={`btn btn-sm photo-add ${busy ? 'is-busy' : ''}`}>
                             <ImagePlus size={15} aria-hidden="true" /> {busy ? 'Subiendo…' : 'Añadir fotos'}

@@ -2717,3 +2717,57 @@
     margin-top: 0;
   }
 }
+
+/* ---------- Avisos y confirmaciones ---------- */
+/* por encima de cualquier otra ventana: puede salir desde una ficha abierta */
+.modal-backdrop.is-dialog {
+  z-index: 1010;
+}
+
+.modal-card.dialog {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0 16px;
+  max-width: 440px;
+  padding: 24px;
+}
+
+.dialog h2 {
+  margin: 0;
+  padding: 0;
+  font-size: 1.25rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.dialog p {
+  margin: 8px 0 0;
+  line-height: 1.55;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.dialog .modal-actions {
+  grid-column: 1 / -1;
+}
+
+.dialog-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--accent);
+  background: var(--surface-3);
+  border-radius: 50%;
+}
+
+.dialog.is-success .dialog-icon {
+  color: var(--ok);
+  background: var(--ok-bg);
+}
+
+.dialog.is-error .dialog-icon,
+.dialog.is-danger .dialog-icon {
+  color: var(--danger);
+  background: var(--danger-bg);
+}

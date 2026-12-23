@@ -113,35 +113,46 @@ const BotanicalMark = ({ reduced }: { reduced: boolean }) => (
   </svg>
 )
 
+const isWeb = (link: string) => /^https?:/i.test(link)
+
+/** Las webs se abren en otra pestaña; correo y teléfono, en su aplicación. */
+const linkProps = (link: string) => ({
+  href: link,
+  ...(isWeb(link) ? { target: '_blank', rel: 'noopener noreferrer' } : {}),
+})
+
 const LineText = ({ line }: { line: SectionLine }) => {
   if (!line.link) return <>{line.text}</>
-  const web = /^https?:/i.test(line.link)
-  const Icon = web ? ExternalLink : /^tel:/i.test(line.link) ? Phone : Mail
+  const Icon = isWeb(line.link) ? ExternalLink : /^tel:/i.test(line.link) ? Phone : Mail
   return (
-    <a href={line.link} {...(web ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
+    <a {...linkProps(line.link)}>
       <Icon size={15} strokeWidth={1.9} aria-hidden="true" />
       {line.text}
     </a>
   )
 }
 
-/** Fotos de una sección: una sola va grande; varias, en cuadrícula. Se abren al pulsarlas. */
+/** Fotos de una sección: una sola va grande; varias, en cuadrícula. Solo se pulsan las que llevan enlace. */
 const SectionPhotos = ({ section }: { section: SiteSection }) => (
   <div className={`home-photos ${section.images.length === 1 ? 'is-single' : ''}`}>
-    {section.images.map(image => (
-      <figure key={image.name}>
-        <a href={ImageRespository.url(image.name)} target="_blank" rel="noopener noreferrer"
-          aria-label={`Ver foto${image.caption ? `: ${image.caption}` : ` de ${section.title}`}`}>
-          <img
-            src={ImageRespository.url(image.name, section.images.length === 1 ? 1024 : 640)}
-            alt={image.caption ?? ''}
-            loading="lazy"
-            onError={(e) => { e.currentTarget.closest('figure')?.classList.add('is-broken') }}
-          />
-        </a>
-        {image.caption && <figcaption>{image.caption}</figcaption>}
-      </figure>
-    ))}
+    {section.images.map(image => {
+      const photo = (
+        <img
+          src={ImageRespository.url(image.name, section.images.length === 1 ? 1024 : 640)}
+          alt={image.caption ?? ''}
+          loading="lazy"
+          onError={(e) => { e.currentTarget.closest('figure')?.classList.add('is-broken') }}
+        />
+      )
+      return (
+        <figure key={image.name}>
+          {image.link ? (
+            <a {...linkProps(image.link)} aria-label={image.caption || section.title}>{photo}</a>
+          ) : photo}
+          {image.caption && <figcaption>{image.caption}</figcaption>}
+        </figure>
+      )
+    })}
   </div>
 )
 

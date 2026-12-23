@@ -403,6 +403,7 @@
   aspect-ratio: 4 / 3;
   object-fit: cover;
   background: var(--surface-2);
+  border-radius: var(--radius);
   transition: transform 0.4s var(--ease);
 }
 

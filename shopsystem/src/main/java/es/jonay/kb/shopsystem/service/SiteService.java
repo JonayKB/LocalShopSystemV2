@@ -109,16 +109,20 @@ public class SiteService {
             if (!STYLES.contains(style)) {
                 throw new IllegalArgumentException("Estilo de línea no válido: " + style);
             }
-            String link = optional(l.link(), 500, "El enlace");
-            if (link != null && !LINK.matcher(link).matches()) {
-                throw new IllegalArgumentException("El enlace debe empezar por https://, mailto: o tel:");
-            }
-            out.add(new SiteSection.Line(text, style, link));
+            out.add(new SiteSection.Line(text, style, link(l.link())));
         }
         if (out.size() > MAX_LINES) {
             throw new IllegalArgumentException("Una sección admite como máximo " + MAX_LINES + " líneas");
         }
         return out;
+    }
+
+    private static String link(String raw) {
+        String link = optional(raw, 500, "El enlace");
+        if (link != null && !LINK.matcher(link).matches()) {
+            throw new IllegalArgumentException("El enlace debe empezar por https://, mailto: o tel:");
+        }
+        return link;
     }
 
     private static List<SiteSection.Image> images(List<SiteSection.Image> raw) {
@@ -127,7 +131,7 @@ public class SiteService {
         for (SiteSection.Image i : raw == null ? List.<SiteSection.Image>of() : raw) {
             String name = i == null ? null : optional(i.name(), 255, "El nombre de la imagen");
             if (name != null && seen.add(name)) {
-                out.add(new SiteSection.Image(name, optional(i.caption(), 160, "El pie de foto")));
+                out.add(new SiteSection.Image(name, optional(i.caption(), 160, "El pie de foto"), link(i.link())));
             }
         }
         if (out.size() > MAX_IMAGES) {

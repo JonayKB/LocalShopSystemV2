@@ -4,6 +4,7 @@ import { MainContext } from '../components/MainContextProvider';
 import { useNavigate } from 'react-router-dom';
 import ExportRepository from '../repositories/ExportRepository';
 import PageHeader from '../components/PageHeader';
+import { showAlert } from '../utils/dialogs';
 
 type Props = {}
 
@@ -41,7 +42,7 @@ const ExportScreen = (props: Props) => {
                 throw new Error('El archivo no fue generado');
             }
         } catch (error) {
-            alert('Error al exportar datos');
+            showAlert('No se pudieron exportar los datos', { message: 'Comprueba la conexión e inténtalo de nuevo.', tone: 'error' });
         } finally {
             setBusy(false);
         }

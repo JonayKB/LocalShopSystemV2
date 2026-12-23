@@ -7,6 +7,8 @@ import ItemRepository from '../repositories/ItemRepository';
 import ImageRespository from '../repositories/ImageRepository';
 import Cropper, { Area } from 'react-easy-crop';
 import getCroppedImg from '../utils/CropImage';
+import { errorMessage } from '../utils/api';
+import { showAlert } from '../utils/dialogs';
 import BarcodeListener, { ignoreScan } from './BarcodeListener';
 import ItemHistory from './ItemHistory';
 import ModalPortal from './ModalPortal';
@@ -75,7 +77,7 @@ const AddItemComponent = (props: Props) => {
                 setCroppedImage(null);
             } catch (error) {
                 console.error('Error uploading image:', error);
-                alert('Error al subir la imagen. Por favor, inténtalo de nuevo.');
+                showAlert('No se pudo subir la imagen', { message: errorMessage(error, 'Inténtalo de nuevo.'), tone: 'error' });
                 return;
             }
         }
@@ -98,20 +100,18 @@ const AddItemComponent = (props: Props) => {
             priceTiers: toTiers(tiers),
         };
         if (newItem.id < 0 || newItem.name === '' || !(newItem.price > 0) || newItem.categoryId < 0 || newItem.net < 0) {
-            alert('Rellena los datos correctamente');
+            showAlert('Faltan datos', { message: 'Hacen falta el nombre, la categoría y un precio de venta mayor que 0.', tone: 'error' });
             return;
-
         }
         itemRepository.addItem(newItem, token)
             .then(() => {
-                alert('Producto agregado correctamente');
                 setOpenAddItemModal(null);
                 props.onComplete && props.onComplete();
+                showAlert('Producto guardado', { message: `«${newItem.name}» se ha guardado correctamente.`, tone: 'success' });
             })
             .catch((error) => {
                 console.error('Error adding item:', error);
-                const msg = typeof error?.response?.data === 'string' && error.response.data ? error.response.data : null;
-                alert(msg ?? 'Error al agregar el producto. Por favor, inténtalo de nuevo.');
+                showAlert('No se pudo guardar el producto', { message: errorMessage(error, 'Inténtalo de nuevo.'), tone: 'error' });
             });
 
 

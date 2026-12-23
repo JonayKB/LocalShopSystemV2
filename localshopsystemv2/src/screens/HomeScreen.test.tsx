@@ -39,13 +39,16 @@ describe('Portada', () => {
       header: { subtitle: 'Abrimos en agosto', location: 'Aquí', sectionsTitle: 'Qué tenemos', image: 'fachada.jpg' },
       sections: [{ id: 5, title: 'Imanes', tag: 'Oferta', icon: 'magnet', note: null, visible: true,
         lines: [{ text: 'Míralos', style: 'HIGHLIGHT' as const, link: 'https://example.com' }],
-        images: [{ name: 'iman.jpg', caption: 'El drago' }, { name: 'otro.jpg' }] }],
+        images: [{ name: 'iman.jpg', caption: 'El drago', link: 'https://example.com/drago' }, { name: 'otro.jpg', caption: 'El Teide' }] }],
     };
     const api = vi.spyOn(SiteRepository, 'getPublic').mockResolvedValue(page);
     const first = show();
     expect(await screen.findByText('1 sección')).toBeInTheDocument();
     expect(screen.getByText('Qué tenemos')).toBeInTheDocument();
     expect(screen.getByAltText('El drago')).toHaveAttribute('src', expect.stringContaining('images/iman.jpg'));
+    // la foto con enlace lleva a él; la que no tiene no se puede pulsar
+    expect(screen.getByAltText('El drago').closest('a')).toHaveAttribute('href', 'https://example.com/drago');
+    expect(screen.getByAltText('El Teide').closest('a')).toBeNull();
     expect(screen.getByRole('link', { name: 'Míralos' })).toHaveAttribute('rel', 'noopener noreferrer');
     expect(screen.queryByRole('img', { name: 'Ilustración de una hoja' })).not.toBeInTheDocument();
     first.unmount();

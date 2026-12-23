@@ -72,11 +72,13 @@ class SiteIntegrationTest {
         send(post(CTX + "/site/sections"), """
                 {"id":%d,"title":" Cromos ","tag":"","icon":"sparkles","visible":true,
                  "lines":[{"text":"Ya están aquí","style":"HIGHLIGHT","link":"https://example.com/x"},{"text":"   "}],
-                 "images":[{"name":"cromo_a.png","caption":"Portada"},{"name":"cromo_b.png"}]}""".formatted(first))
+                 "images":[{"name":"cromo_a.png","caption":"Portada","link":"https://example.com/a"},{"name":"cromo_b.png"}]}""".formatted(first))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.title").value("Cromos"))
                 .andExpect(jsonPath("$.tag").doesNotExist())
                 .andExpect(jsonPath("$.lines.length()").value(1))
-                .andExpect(jsonPath("$.images[0].caption").value("Portada"));
+                .andExpect(jsonPath("$.images[0].caption").value("Portada"))
+                .andExpect(jsonPath("$.images[0].link").value("https://example.com/a"))
+                .andExpect(jsonPath("$.images[1].link").doesNotExist());
         // Guardar otra vez con sus mismas fotos no choca consigo misma.
         send(post(CTX + "/site/sections"), """
                 {"id":%d,"title":"Cromos","icon":"sparkles","images":[{"name":"cromo_b.png"}]}""".formatted(first))
@@ -112,6 +114,7 @@ class SiteIntegrationTest {
     void datosNoValidos() throws Exception {
         for (String bad : new String[] { "{\"icon\":\"gem\"}", "{\"title\":\"X\"}", "{\"title\":\"X\",\"icon\":\"../x\"}",
                 "{\"title\":\"X\",\"icon\":\"gem\",\"lines\":[{\"text\":\"a\",\"link\":\"javascript:alert(1)\"}]}",
+                "{\"title\":\"X\",\"icon\":\"gem\",\"images\":[{\"name\":\"a.png\",\"link\":\"javascript:alert(1)\"}]}",
                 "{\"title\":\"X\",\"icon\":\"gem\",\"lines\":[{\"text\":\"a\",\"style\":\"ENORME\"}]}" }) {
             send(post(CTX + "/site/sections"), bad).andExpect(status().isBadRequest());
         }

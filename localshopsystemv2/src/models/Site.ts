@@ -2,7 +2,8 @@ export type LineStyle = 'NORMAL' | 'HIGHLIGHT' | 'SUB';
 
 export type SectionLine = { text: string; style: LineStyle; link?: string | null };
 
-export type SectionImage = { name: string; caption?: string | null };
+/** link: a dónde lleva pulsar la foto; sin él, no hace nada. */
+export type SectionImage = { name: string; caption?: string | null; link?: string | null };
 
 export type SiteSection = {
   id?: number;

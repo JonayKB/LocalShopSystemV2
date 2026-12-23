@@ -1,6 +1,7 @@
 import React, { Suspense, useContext } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import Basket from './Basket';
+import DialogHost from './DialogHost';
 import Navbar from './Navbar';
 import { MainContext } from './MainContextProvider';
 import '../styles/admin.css';
@@ -42,6 +43,7 @@ const AdminWrapper = () => {
         </div>
       </main>
       <Basket />
+      <DialogHost />
     </div>
   );
 };

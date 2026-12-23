@@ -20,8 +20,8 @@ public class SiteSection {
     public record Line(String text, String style, String link) {
     }
 
-    /** Foto subida desde el panel, con un pie opcional. */
-    public record Image(String name, String caption) {
+    /** Foto subida desde el panel, con pie y enlace opcionales. Sin enlace, pulsarla no hace nada. */
+    public record Image(String name, String caption, String link) {
     }
 
     @Id

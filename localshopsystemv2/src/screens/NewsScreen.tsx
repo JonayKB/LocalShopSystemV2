@@ -9,6 +9,7 @@ import ImageRespository from '../repositories/ImageRepository';
 import News from '../models/News';
 import getCroppedImg from '../utils/CropImage';
 import { errorMessage } from '../utils/api';
+import { showConfirm } from '../utils/dialogs';
 import { PLACEHOLDER_IMG } from '../utils/placeholder';
 
 const MAX_TITLE = 160;
@@ -88,7 +89,12 @@ const NewsScreen = () => {
     };
 
     const remove = async (n: News) => {
-        if (!n.id || !window.confirm(`¿Borrar la noticia "${n.title}"? No se puede deshacer.`)) return;
+        if (!n.id) return;
+        const accepted = await showConfirm(`¿Borrar «${n.title}»?`, {
+            message: 'La noticia desaparecerá de la web. No se puede deshacer.',
+            confirmLabel: 'Borrar noticia',
+        });
+        if (!accepted) return;
         try {
             await repo.delete(n.id);
             await load();
