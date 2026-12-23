@@ -297,11 +297,6 @@ class SaleIntegrationTest {
         }
         ok(post(CTX + "/items/"), base + ",\"priceTiers\":[]}");
         load("/items/" + COPIA).andExpect(jsonPath("$.priceTiers.length()").value(0));
-
-        // Un producto con tramos se puede borrar.
-        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete(CTX + "/items/" + IMAN)
-                .contextPath(CTX)).andExpect(status().isNoContent());
-        assertThat(count("item_price_tiers")).isZero();
     }
 
     // ------------------------------------------------------------------ devoluciones

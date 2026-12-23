@@ -32,8 +32,8 @@ export async function showAlert(title: string, options: { message?: string; tone
   await push({ tone: 'info', confirmLabel: 'Entendido', ...options, title });
 }
 
-/** Pregunta antes de algo que no se puede deshacer. true solo si se acepta. */
-export function showConfirm(title: string, options: { message?: string; confirmLabel: string; cancelLabel?: string }): Promise<boolean> {
+/** Pregunta antes de algo delicado (con tone: 'info', de algo que no lo es). true solo si se acepta. */
+export function showConfirm(title: string, options: { message?: string; confirmLabel: string; cancelLabel?: string; tone?: DialogTone }): Promise<boolean> {
   return push({ tone: 'danger', cancelLabel: 'Cancelar', ...options, title });
 }
 

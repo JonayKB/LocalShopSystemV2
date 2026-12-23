@@ -60,6 +60,10 @@ public class Item {
     @Column(name = "quick_position")
     private Integer quickPosition;
 
+    /** «Borrado» desde el panel: no sale al vender, pero conserva su historial y se puede recuperar. */
+    @Column(name = "hidden", nullable = false)
+    private boolean hidden = false;
+
     /** Solo ventas anteriores a las líneas de venta (tabla trades_items). */
     @ManyToMany(mappedBy = "items")
     private List<Trade> trades;
@@ -162,6 +166,14 @@ public class Item {
 
     public void setQuickPosition(Integer quickPosition) {
         this.quickPosition = quickPosition;
+    }
+
+    public boolean isHidden() {
+        return hidden;
+    }
+
+    public void setHidden(boolean hidden) {
+        this.hidden = hidden;
     }
 
     @Override

@@ -48,6 +48,16 @@ class ItemRepository {
     return response.data;
   }
 
+  /** «Borra» el producto: deja de salir al vender. Conserva su historial. */
+  async hide(itemId: number): Promise<void> {
+    await api.delete(`items/${itemId}`);
+  }
+
+  /** Vuelve a poner a la venta un producto «borrado». */
+  async restore(itemId: number): Promise<void> {
+    await api.put(`items/${itemId}/restore`);
+  }
+
   /** Historial de precios y costes, del más reciente al más antiguo. */
   async getPriceHistory(itemId: number, _token?: string | null): Promise<PriceChange[]> {
     const response = await api.get<PriceChange[]>(`items/${itemId}/price-history`);

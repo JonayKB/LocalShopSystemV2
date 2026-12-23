@@ -1,5 +1,5 @@
 import React, { useContext, useEffect, useRef, useState } from 'react'
-import { X } from 'lucide-react';
+import { RotateCcw, Trash2, X } from 'lucide-react';
 import { MainContext } from './MainContextProvider';
 import Category from '../models/Category';
 import Item from '../models/Item';
@@ -8,7 +8,7 @@ import ImageRespository from '../repositories/ImageRepository';
 import Cropper, { Area } from 'react-easy-crop';
 import getCroppedImg from '../utils/CropImage';
 import { errorMessage } from '../utils/api';
-import { showAlert } from '../utils/dialogs';
+import { showAlert, showConfirm } from '../utils/dialogs';
 import BarcodeListener, { ignoreScan } from './BarcodeListener';
 import ItemHistory from './ItemHistory';
 import ModalPortal from './ModalPortal';
@@ -116,6 +116,22 @@ const AddItemComponent = (props: Props) => {
 
 
     }
+    /** «Borrar» solo lo quita de la venta: así no se pierden sus ventas ni su historial. */
+    const setHidden = async (target: Item, hidden: boolean) => {
+        if (hidden && !await showConfirm(`¿Borrar «${target.name}»?`, {
+            message: 'Dejará de salir en Nueva venta. Sus ventas y su historial se conservan, y puedes recuperarlo cuando quieras en Productos › Borrados.',
+            confirmLabel: 'Borrar producto',
+        })) return;
+        try {
+            await (hidden ? itemRepository.hide(target.id) : itemRepository.restore(target.id));
+            setOpenAddItemModal(null);
+            props.onComplete?.();
+            if (!hidden) showAlert('Producto recuperado', { message: `«${target.name}» vuelve a estar a la venta.`, tone: 'success' });
+        } catch (error) {
+            showAlert(hidden ? 'No se pudo borrar el producto' : 'No se pudo recuperar el producto', { message: errorMessage(error, 'Inténtalo de nuevo.'), tone: 'error' });
+        }
+    };
+
     if (item === null) {
         return null;
     }
@@ -136,6 +152,7 @@ const AddItemComponent = (props: Props) => {
                     <X size={18} strokeWidth={2} />
                 </button>
                 <h2>{isNew ? 'Nuevo producto' : 'Editar producto'}</h2>
+                {openAddItemModal?.hidden && <p className="page-sub">Este producto está borrado: no sale en Nueva venta.</p>}
 
                 <form ref={form} onSubmit={onSubmit}>
                     <BarcodeListener handleBarcodeScan={ignoreScan} within={form} />
@@ -349,6 +366,15 @@ const AddItemComponent = (props: Props) => {
                     {!isNew && <ItemHistory itemId={item.id} token={token} />}
 
                     <div className="modal-actions">
+                        {!isNew && openAddItemModal && (openAddItemModal.hidden ? (
+                            <button type="button" className="btn is-first" onClick={() => setHidden(openAddItemModal, false)}>
+                                <RotateCcw size={16} /> Recuperar
+                            </button>
+                        ) : (
+                            <button type="button" className="btn btn-danger is-first" onClick={() => setHidden(openAddItemModal, true)}>
+                                <Trash2 size={16} /> Borrar
+                            </button>
+                        ))}
                         <button type="button" className="btn" onClick={() => setOpenAddItemModal(null)}>
                             Cancelar
                         </button>

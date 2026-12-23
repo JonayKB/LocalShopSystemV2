@@ -278,7 +278,8 @@ public class AnalyticsService {
 
     /**
      * Valor del inventario actual. Los productos con "ignorar stock" no cuentan (su stock no
-     * es real) y el stock negativo cuenta como 0.
+     * es real) y el stock negativo cuenta como 0. Los productos «borrados» conservan el valor de las
+     * unidades que les queden, pero no generan avisos.
      */
     @Transactional(readOnly = true)
     public Inventory inventory() {
@@ -303,10 +304,11 @@ public class AnalyticsService {
             int stock = i.getStock() == null ? 0 : i.getStock();
             int min = i.getBareMinimun() == null ? 0 : i.getBareMinimun();
             String cat = i.getCategory() != null ? i.getCategory().getName() : "Sin categoría";
-            if (stock <= 0) {
+            boolean onSale = !i.isHidden();
+            if (onSale && stock <= 0) {
                 outOfStock++;
                 alerts.add(new StockAlert(i.getId(), i.getName(), cat, stock, min));
-            } else if (min > 0 && stock < min) {
+            } else if (onSale && min > 0 && stock < min) {
                 below++;
                 alerts.add(new StockAlert(i.getId(), i.getName(), cat, stock, min));
             }

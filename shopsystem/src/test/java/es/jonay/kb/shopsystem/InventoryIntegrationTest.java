@@ -28,6 +28,9 @@ import es.jonay.kb.shopsystem.api.dto.StockMovementRequest;
 import es.jonay.kb.shopsystem.api.dto.TradeDto;
 import es.jonay.kb.shopsystem.api.dto.TradeLineDto;
 import es.jonay.kb.shopsystem.api.exceptions.ConflictException;
+import es.jonay.kb.shopsystem.model.entities.Item;
+import es.jonay.kb.shopsystem.model.repository.IItemRepository;
+import es.jonay.kb.shopsystem.service.AnalyticsService;
 import es.jonay.kb.shopsystem.service.CategoryService;
 import es.jonay.kb.shopsystem.service.InventoryService;
 import es.jonay.kb.shopsystem.service.ItemService;
@@ -52,6 +55,10 @@ class InventoryIntegrationTest {
     private PricingService pricing;
     @Autowired
     private TradeService trades;
+    @Autowired
+    private AnalyticsService analytics;
+    @Autowired
+    private IItemRepository itemRepository;
     @Autowired
     private JdbcTemplate jdbc;
 
@@ -83,6 +90,10 @@ class InventoryIntegrationTest {
             list.add(ref(id));
         }
         return trades.saveList(list, PaymentMethod.CASH);
+    }
+
+    private List<Long> listed(Long category, boolean hidden) {
+        return items.findByCategoryId("", 0, 20, "name", true, category, hidden).map(ItemDto::getId).getContent();
     }
 
     private int stock(long id) {
@@ -302,13 +313,37 @@ class InventoryIntegrationTest {
     }
 
     @Test
-    void borrarUnProductoConHistorial() {
-        item(AGUA, "Agua", "1.00", "0.40", 3);
-        sell(AGUA);
+    void borrarUnProductoSoloLoOculta() {
+        item(AGUA, "Agua", "1.00", "0.40", 1);
+        item(PAN, "Pan", "1.00", "0.40", 5);
+        items.setQuick(java.util.Arrays.asList(PAN, AGUA));
+        sell(AGUA); // agotado
+        assertThat(itemRepository.getOutOfStock()).extracting(Item::getId).containsExactly(AGUA);
+        assertThat(analytics.inventory().outOfStock()).isEqualTo(1);
 
-        items.deleteById(AGUA);
+        items.setHidden(AGUA, true);
 
-        assertThat(items.findById(AGUA)).isEmpty();
+        assertThat(items.findById(AGUA).orElseThrow().isHidden()).isTrue();
+        assertThat(listed(null, false)).containsExactly(PAN);
+        assertThat(listed(bebidas, false)).containsExactly(PAN);
+        assertThat(listed(null, true)).containsExactly(AGUA);
+        assertThat(listed(bebidas, true)).containsExactly(AGUA);
+        assertThat(items.findQuick()).extracting(ItemDto::getId).containsExactly(PAN);
+        // Ya no se vende: deja de avisar de que falta.
+        assertThat(itemRepository.getOutOfStock()).isEmpty();
+        assertThat(itemRepository.getUnderBareMinimun()).isEmpty();
+        assertThat(analytics.inventory().outOfStock()).isZero();
+        assertThat(analytics.inventory().alerts()).isEmpty();
+
+        // Editar la ficha no lo vuelve a poner a la venta; recuperarlo, sí, y en su sitio.
+        ItemDto edit = items.findById(AGUA).orElseThrow();
+        edit.setHidden(false);
+        items.save(edit);
+        assertThat(listed(null, false)).containsExactly(PAN);
+        items.setHidden(AGUA, false);
+        assertThat(listed(null, false)).containsExactly(AGUA, PAN);
+        assertThat(items.findQuick()).extracting(ItemDto::getId).containsExactly(PAN, AGUA);
+
         // Las ventas y el libro de movimientos se conservan.
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM trade_lines WHERE item_id = ?", Long.class, AGUA)).isEqualTo(1);
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM stock_movements WHERE item_id = ?", Long.class, AGUA)).isEqualTo(2);

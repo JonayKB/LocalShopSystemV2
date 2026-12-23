@@ -28,6 +28,8 @@ public class ItemDto {
     private Integer originalStock;
     /** Precios por cantidad. Al guardar: null = no tocar los que tenga; lista vacía = quitarlos. */
     private List<PriceTier> priceTiers;
+    /** «Borrado» del panel. Solo informativo: al guardar la ficha se ignora. */
+    private boolean hidden;
 
     public ItemDto() {
     }
@@ -138,6 +140,14 @@ public class ItemDto {
 
     public void setPriceTiers(List<PriceTier> priceTiers) {
         this.priceTiers = priceTiers;
+    }
+
+    public boolean isHidden() {
+        return hidden;
+    }
+
+    public void setHidden(boolean hidden) {
+        this.hidden = hidden;
     }
 
     @Override

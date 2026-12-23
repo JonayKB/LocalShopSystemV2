@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -108,6 +109,36 @@ class ApiIntegrationTest {
             assertThat(wb.getSheetAt(0).getRow(1).getCell(3).getNumericCellValue()).isEqualTo(2.0);
         }
         mvc.perform(at(get(CTX + "/items/1001"))).andExpect(jsonPath("$.stock").value(13));
+    }
+
+    @Test
+    void borrarUnProductoLoOcultaYSePuedeRecuperar() throws Exception {
+        mvc.perform(at(delete(CTX + "/items/1001"))).andExpect(status().isNoContent());
+        mvc.perform(at(get(CTX + "/items/1001"))).andExpect(status().isOk()).andExpect(jsonPath("$.hidden").value(true));
+        for (String list : new String[] { "/items/0/10", "/items/" + categoryId + "/0/10" }) {
+            mvc.perform(at(get(CTX + list))).andExpect(jsonPath("$.totalElements").value(0));
+            mvc.perform(at(get(CTX + list + "?hidden=true"))).andExpect(jsonPath("$.content[0].id").value(1001));
+        }
+
+        mvc.perform(at(put(CTX + "/items/1001/restore"))).andExpect(status().isNoContent());
+        mvc.perform(at(get(CTX + "/items/0/10"))).andExpect(jsonPath("$.content[0].hidden").value(false));
+        mvc.perform(at(put(CTX + "/items/424242/restore"))).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void ordenarPorCategoria() throws Exception {
+        String cat = json(post(CTX + "/categories/"), "{\"name\":\"Aperitivos\"}");
+        long snacks = new com.fasterxml.jackson.databind.ObjectMapper().readTree(cat).get("id").asLong();
+        json(post(CTX + "/items/"), "{\"id\":1002,\"name\":\"Pipas\",\"price\":1,\"categoryId\":%d}".formatted(snacks));
+        json(post(CTX + "/items/"), "{\"id\":1003,\"name\":\"Manises\",\"price\":1,\"categoryId\":%d}".formatted(snacks));
+        json(post(CTX + "/items/"), "{\"id\":1004,\"name\":\"Suelto\",\"price\":1}"); // sin categoría: también sale
+
+        mvc.perform(at(get(CTX + "/items/0/10?sortBy=category&ascending=true"))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].id").value(org.hamcrest.Matchers.contains(1004, 1003, 1002, 1001)));
+        mvc.perform(at(get(CTX + "/items/0/10?sortBy=category&ascending=false"))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].id").value(org.hamcrest.Matchers.contains(1001, 1003, 1002, 1004)));
+        mvc.perform(at(get(CTX + "/items/" + snacks + "/0/10?sortBy=category&ascending=true"))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].id").value(org.hamcrest.Matchers.contains(1003, 1002)));
     }
 
     @Test

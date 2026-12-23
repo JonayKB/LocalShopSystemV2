@@ -14,6 +14,10 @@ type Props = {
     sortBy?: string;
     ascending?: boolean;
     onItemMenu?: (item: Item) => void;
+    /** true: solo los productos «borrados». Por defecto, solo los que están a la venta. */
+    hidden?: boolean;
+    /** Al buscar por código, enseña el producto aunque esté «borrado». */
+    anyByCode?: boolean;
 }
 
 const ItemPagination = forwardRef((props: Props, ref) => {
@@ -36,11 +40,12 @@ const ItemPagination = forwardRef((props: Props, ref) => {
                 sortBy: props.sortBy ?? 'name',
                 ascending: props.ascending ?? true,
                 name: props.text ?? '',
+                hidden: props.hidden ?? false,
             }
         });
         if (!res.data || typeof res.data !== 'object' || !('content' in res.data && 'totalPages' in res.data && 'number' in res.data)) {
             console.warn('Response is not of type Page<Item>', res.data);
-            if (!res.data || typeof res.data !== 'object') {
+            if (!res.data || typeof res.data !== 'object' || (res.data.hidden && !props.anyByCode)) {
                 setPageData(null);
                 setLoading(false);
                 return;
@@ -74,6 +79,11 @@ const ItemPagination = forwardRef((props: Props, ref) => {
                 numberOfElements: 1,
             };
         }
+        // La última página se ha quedado sin productos (se acaba de borrar el único que tenía).
+        if (res.data.content.length === 0 && page > 0) {
+            setPage(Math.max(0, res.data.totalPages - 1));
+            return;
+        }
         setPageData(res.data);
 
         setLoading(false);
@@ -86,7 +96,7 @@ const ItemPagination = forwardRef((props: Props, ref) => {
     useEffect(() => {
 
         fetchItems();
-    }, [page, categoryId, token, props.text, props.sortBy, props.ascending]);
+    }, [page, categoryId, token, props.text, props.sortBy, props.ascending, props.hidden]);
 
     return (
         <div>
@@ -104,7 +114,7 @@ const ItemPagination = forwardRef((props: Props, ref) => {
                         <div className="empty">
                             <PackageOpen size={34} strokeWidth={1.4} />
                             <strong>No hay productos</strong>
-                            <span>Prueba con otra búsqueda o categoría.</span>
+                            <span>{props.hidden && !props.text ? 'No has borrado ninguno.' : 'Prueba con otra búsqueda o categoría.'}</span>
                         </div>
                     );
                 } else {

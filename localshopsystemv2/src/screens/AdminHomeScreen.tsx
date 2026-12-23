@@ -8,7 +8,8 @@ import BarcodeListener from '../components/BarcodeListener';
 import PageHeader from '../components/PageHeader';
 import Item from '../models/Item';
 import ItemRepository from '../repositories/ItemRepository';
-import { showAlert } from '../utils/dialogs';
+import { showAlert, showConfirm } from '../utils/dialogs';
+import { errorMessage } from '../utils/api';
 import CashRepository from '../repositories/CashRepository';
 import QuickButtons from '../components/QuickButtons';
 
@@ -49,7 +50,22 @@ const AdminHomeScreen = (props: Props) => {
     }
 
     const item = await itemRepository.getItemById(code, token);
-    if (item) {
+    if (item?.hidden) {
+      const restore = await showConfirm(`«${item.name}» está borrado`, {
+        message: '¿Quieres recuperarlo y añadirlo a la venta?',
+        confirmLabel: 'Recuperar y vender',
+        tone: 'info',
+      });
+      if (!restore) return;
+      try {
+        await itemRepository.restore(item.id);
+      } catch (e) {
+        await showAlert('No se pudo recuperar el producto', { message: errorMessage(e, 'Inténtalo de nuevo.'), tone: 'error' });
+        return;
+      }
+      addItemToBasket({ ...item, hidden: false });
+      setOpenBasket(true);
+    } else if (item) {
       addItemToBasket(item);
       setOpenBasket(true);
     } else {

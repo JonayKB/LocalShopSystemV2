@@ -8,7 +8,7 @@ import AddItemComponent from './AddItemComponent';
 type Props = {
     onItemClickProp?: (item: Item) => void;
     onItemMenu?: (item: Item) => void;
-    /** Muestra todos los productos aunque no haya texto (pantalla de Productos). */
+    /** Muestra todos los productos aunque no haya texto y deja ver los «borrados» (pantalla de Productos). */
     showAll?: boolean;
     /** Se muestra solo cuando no hay búsqueda (p. ej. las categorías). */
     children?: React.ReactNode;
@@ -24,6 +24,7 @@ const ItemSearcher = (props: Props) => {
     const { token } = useContext(MainContext);
     const [selectedSortBy, setSelectedSortBy] = useState<string>('name')
     const [ascending, setAscending] = useState<boolean>(true);
+    const [hidden, setHidden] = useState(false);
     const itemPaginationRef = useRef<{ fetchItems: () => void }>(null);
 
     function onClickSortBy(sortBy: string) {
@@ -78,8 +79,21 @@ const ItemSearcher = (props: Props) => {
                                 </button>
                             ))}
                         </div>
+                        {props.showAll && (
+                            <>
+                                <span className="label">Mostrar</span>
+                                <div className="chips">
+                                    <button type="button" className={`chip ${hidden ? '' : 'is-active'}`} aria-pressed={!hidden} onClick={() => setHidden(false)}>
+                                        A la venta
+                                    </button>
+                                    <button type="button" className={`chip ${hidden ? 'is-active' : ''}`} aria-pressed={hidden} onClick={() => setHidden(true)}>
+                                        Borrados
+                                    </button>
+                                </div>
+                            </>
+                        )}
                     </div>
-                    <ItemPagination token={token} onItemClick={props.onItemClickProp ? onItemClick : undefined} text={text} sortBy={selectedSortBy} ascending={ascending} onItemMenu={props.onItemMenu} ref={itemPaginationRef} />
+                    <ItemPagination key={hidden ? 'hidden' : 'active'} hidden={hidden} anyByCode={props.showAll} token={token} onItemClick={props.onItemClickProp ? onItemClick : undefined} text={text} sortBy={selectedSortBy} ascending={ascending} onItemMenu={props.onItemMenu} ref={itemPaginationRef} />
                 </>
             ) : (
                 props.children

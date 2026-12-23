@@ -25,6 +25,7 @@ public interface ItemMapper {
         dto.setPrice(item.getPrice());
         dto.setNet(item.getCost());
         dto.setPriceTiers(item.getPriceTiers() == null ? List.of() : List.copyOf(item.getPriceTiers()));
+        dto.setHidden(item.isHidden());
         return dto;
     }
 }

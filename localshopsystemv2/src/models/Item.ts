@@ -19,5 +19,7 @@ type Item = {
   priceTiers?: PriceTier[];
   /** Al editar: motivo del cambio de stock. */
   stockNote?: string;
+  /** «Borrado» en Productos: no sale al vender, pero conserva su historial y se puede recuperar. */
+  hidden?: boolean;
 };
 export default Item;

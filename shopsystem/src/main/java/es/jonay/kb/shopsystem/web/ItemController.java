@@ -78,9 +78,17 @@ public class ItemController {
         return itemService.update(entity);
     }
 
+    /** «Borra» el producto: deja de salir al vender. Conserva su historial y se puede recuperar. */
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteById(@PathVariable(name = "id") final Long id) {
-        itemService.deleteById(id);
+    public ResponseEntity<Void> hide(@PathVariable(name = "id") final Long id) {
+        itemService.setHidden(id, true);
+        return ResponseEntity.noContent().build();
+    }
+
+    /** Vuelve a poner a la venta un producto «borrado». */
+    @PutMapping("/{id}/restore")
+    public ResponseEntity<Void> restore(@PathVariable(name = "id") final Long id) {
+        itemService.setHidden(id, false);
         return ResponseEntity.noContent().build();
     }
 
@@ -97,13 +105,15 @@ public class ItemController {
         return inventory.forItem(id, page, size);
     }
 
+    /** Listado por nombre. hidden = true devuelve solo los productos «borrados»; sin él, solo los demás. */
     @GetMapping("/{page}/{size}")
     public Page<ItemDto> findByNameContainingIgnoreCase(String name,
             @PathVariable(name = "page") int page,
             @PathVariable(name = "size") int size,
             String sortBy,
-            boolean ascending) {
-        return itemService.findByNameContainingIgnoreCase(name, page, size, sortBy, ascending);
+            boolean ascending,
+            @RequestParam(defaultValue = "false") boolean hidden) {
+        return itemService.findByNameContainingIgnoreCase(name, page, size, sortBy, ascending, hidden);
     }
 
     @GetMapping("{categoryId}/{page}/{size}")
@@ -112,7 +122,8 @@ public class ItemController {
             @PathVariable(name = "size") int size,
             String sortBy,
             boolean ascending,
-            String name) {
-        return itemService.findByCategoryId(name, page, size, sortBy, ascending, categoryId);
+            String name,
+            @RequestParam(defaultValue = "false") boolean hidden) {
+        return itemService.findByCategoryId(name, page, size, sortBy, ascending, categoryId, hidden);
     }
 }

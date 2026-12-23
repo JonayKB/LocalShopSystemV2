@@ -34,7 +34,7 @@ public interface IItemRepository extends JpaRepository<Item, Long> {
 
     List<Item> findByTradesId(Long tradesId);
 
-    List<Item> findByQuickPositionNotNullOrderByQuickPositionAscIdAsc();
+    List<Item> findByHiddenFalseAndQuickPositionNotNullOrderByQuickPositionAscIdAsc();
 
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("UPDATE Item i SET i.quickPosition = NULL WHERE i.quickPosition IS NOT NULL")
@@ -44,14 +44,20 @@ public interface IItemRepository extends JpaRepository<Item, Long> {
     @Query("UPDATE Item i SET i.quickPosition = :position WHERE i.id = :id")
     void setQuickPosition(@Param("id") Long id, @Param("position") int position);
 
-    Page<Item> findByNameContainingIgnoreCase(String name, Pageable pageable);
+    /** Con un UPDATE directo: guardar el producto entero podría pisar el stock de una venta simultánea. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("UPDATE Item i SET i.hidden = :hidden WHERE i.id = :id")
+    int setHidden(@Param("id") Long id, @Param("hidden") boolean hidden);
 
-    Page<Item> findByCategoryIdAndNameContainingIgnoreCase(Long categoryId, String name, Pageable pageable);
+    Page<Item> findByHiddenAndNameContainingIgnoreCase(boolean hidden, String name, Pageable pageable);
 
-    @Query("SELECT i FROM Item i WHERE i.ignoreStock = false AND i.stock <= 0")
+    Page<Item> findByHiddenAndCategoryIdAndNameContainingIgnoreCase(boolean hidden, Long categoryId, String name,
+            Pageable pageable);
+
+    @Query("SELECT i FROM Item i WHERE i.hidden = false AND i.ignoreStock = false AND i.stock <= 0")
     List<Item> getOutOfStock();
 
-    @Query("SELECT i FROM Item i WHERE i.ignoreStock = false AND i.stock < i.bareMinimun AND i.bareMinimun > 0")
+    @Query("SELECT i FROM Item i WHERE i.hidden = false AND i.ignoreStock = false AND i.stock < i.bareMinimun AND i.bareMinimun > 0")
     List<Item> getUnderBareMinimun();
 
     /**

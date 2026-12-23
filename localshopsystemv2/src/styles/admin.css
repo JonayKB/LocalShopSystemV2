@@ -1352,9 +1352,15 @@
 
 .modal-actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 10px;
   margin-top: 22px;
+}
+
+/* Acción aparte (borrar): a la izquierda, lejos de Guardar. */
+.modal-actions .is-first {
+  margin-right: auto;
 }
 
 .form-grid {

@@ -55,7 +55,7 @@ El esquema lo gestiona **Flyway** (`shopsystem/src/main/resources/db/migration` 
   tocar nada y se puede volver a ejecutar sin duplicar datos.
 - **V5** añade cobros sin duplicados, descuentos, precio por cantidad, devoluciones y botones rápidos;
   **V6**, la caja (apertura, movimientos y cierre); **V7**, las secciones de la web, con el contenido
-  que antes estaba escrito en el código.
+  que antes estaba escrito en el código; **V8**, los productos borrados.
 - Las migraciones se aplican **solas al arrancar** la API.
 
 Reglas:
@@ -136,6 +136,8 @@ api/        DTOs, seguridad (JWT), excepciones, tareas programadas
   movimiento con el saldo resultante.
 - Las **ventas** guardan una copia de cada línea (precio, IGIC, coste y categoría de ese momento):
   cambiar después un producto nunca altera ventas ni informes pasados.
+- **Borrar un producto** solo lo oculta (`items.hidden`): deja de salir al vender y en los avisos de
+  stock, pero conserva sus ventas y su historial, y se recupera en Productos › Borrados.
 - Un **cobro** lleva un identificador (`requestId`) que genera la web: repetirlo devuelve la venta ya
   guardada en vez de crear otra. Las devoluciones funcionan igual.
 - Los **precios por cantidad y descuentos** se calculan en `SalePricing.java`; `utils/pricing.ts` repite

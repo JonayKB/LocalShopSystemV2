@@ -20,8 +20,8 @@ const ItemComponent = (props: Props) => {
     const [loaded, setLoaded] = useState(!realSrc);
     const [failed, setFailed] = useState(false);
 
-    const out = !item.ignoreStock && item.stock <= 0;
-    const low = !item.ignoreStock && !out && item.stock < item.bareMinimun;
+    const out = !item.hidden && !item.ignoreStock && item.stock <= 0;
+    const low = !item.hidden && !item.ignoreStock && !out && item.stock < item.bareMinimun;
 
     const src = failed || !realSrc ? PLACEHOLDER_IMG : realSrc;
 
@@ -58,7 +58,9 @@ const ItemComponent = (props: Props) => {
             <div className="item-name">{item.name}</div>
             <div className="item-foot">
                 <span className="price">{eur(item.price)}</span>
-                {item.ignoreStock ? (
+                {item.hidden ? (
+                    <span className="badge badge-muted">Borrado</span>
+                ) : item.ignoreStock ? (
                     <span className="badge badge-muted">Sin control</span>
                 ) : out ? (
                     <span className="badge badge-danger">Agotado</span>

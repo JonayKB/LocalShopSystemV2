@@ -10,7 +10,6 @@ import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.Set;
 
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -19,7 +18,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import es.jonay.kb.shopsystem.api.dto.ItemDto;
-import es.jonay.kb.shopsystem.api.exceptions.ConflictException;
 import es.jonay.kb.shopsystem.api.mappers.ItemMapper;
 import es.jonay.kb.shopsystem.model.entities.Category;
 import es.jonay.kb.shopsystem.model.entities.Item;
@@ -31,7 +29,8 @@ import es.jonay.kb.shopsystem.model.repository.IItemRepository;
 @Service
 public class ItemService {
     /** Campos por los que se puede ordenar el listado (evita errores 500 con valores raros). */
-    private static final Set<String> SORTABLE = Set.of("name", "id", "stock", "price", "cost", "bareMinimun");
+    private static final Set<String> SORTABLE = Set.of("name", "id", "stock", "price", "cost", "bareMinimun",
+            "category");
     private static final int MAX_PAGE_SIZE = 200;
     static final int MAX_QUICK = 40;
 
@@ -176,7 +175,7 @@ public class ItemService {
     /** Botones rápidos de «Vender», en su orden. */
     @Transactional(readOnly = true)
     public List<ItemDto> findQuick() {
-        return itemRepository.findByQuickPositionNotNullOrderByQuickPositionAscIdAsc().stream()
+        return itemRepository.findByHiddenFalseAndQuickPositionNotNullOrderByQuickPositionAscIdAsc().stream()
                 .map(ItemMapper.INSTANCE::toItemDto).toList();
     }
 
@@ -226,36 +225,34 @@ public class ItemService {
         }
     }
 
+    /**
+     * «Borra» un producto ({@code hidden = true}) o lo recupera. No se elimina nada: solo deja de
+     * salir en los listados, los botones rápidos y los avisos de stock.
+     */
     @Transactional
-    public void deleteById(Long id) {
-        if (!itemRepository.existsById(id)) {
+    public void setHidden(Long id, boolean hidden) {
+        if (itemRepository.setHidden(id, hidden) == 0) {
             throw new NoSuchElementException("Producto no encontrado: " + id);
-        }
-        try {
-            itemRepository.deleteById(id);
-            itemRepository.flush();
-        } catch (DataIntegrityViolationException e) {
-            throw new ConflictException(
-                    "No se puede borrar: el producto aparece en ventas antiguas. Déjalo sin stock o cámbiale el nombre.");
         }
     }
 
     @Transactional(readOnly = true)
     public Page<ItemDto> findByNameContainingIgnoreCase(String name, Integer page, Integer size, String sortBy,
-            boolean ascending) {
-        return itemRepository.findByNameContainingIgnoreCase(name == null ? "" : name, pageable(page, size, sortBy, ascending))
-                .map(ItemMapper.INSTANCE::toItemDto);
+            boolean ascending, boolean hidden) {
+        return itemRepository.findByHiddenAndNameContainingIgnoreCase(hidden, name == null ? "" : name,
+                pageable(page, size, sortBy, ascending)).map(ItemMapper.INSTANCE::toItemDto);
     }
 
     @Transactional(readOnly = true)
     public Page<ItemDto> findByCategoryId(String name, int page, int size, String sortBy, boolean ascending,
-            Long categoryId) {
+            Long categoryId, boolean hidden) {
         Pageable pageable = pageable(page, size, sortBy, ascending);
         String n = name == null ? "" : name;
         if (categoryId == null) {
-            return itemRepository.findByNameContainingIgnoreCase(n, pageable).map(ItemMapper.INSTANCE::toItemDto);
+            return itemRepository.findByHiddenAndNameContainingIgnoreCase(hidden, n, pageable)
+                    .map(ItemMapper.INSTANCE::toItemDto);
         }
-        return itemRepository.findByCategoryIdAndNameContainingIgnoreCase(categoryId, n, pageable)
+        return itemRepository.findByHiddenAndCategoryIdAndNameContainingIgnoreCase(hidden, categoryId, n, pageable)
                 .map(ItemMapper.INSTANCE::toItemDto);
     }
 
@@ -266,7 +263,10 @@ public class ItemService {
         }
         int p = page == null ? 0 : Math.max(0, page);
         int s = size == null ? 20 : Math.max(1, Math.min(size, MAX_PAGE_SIZE));
-        Sort sort = ascending ? Sort.by(field).ascending() : Sort.by(field).descending();
+        Sort.Direction direction = ascending ? Sort.Direction.ASC : Sort.Direction.DESC;
+        // Por categoría: según su nombre y, dentro de cada una, por el del producto.
+        Sort sort = field.equals("category") ? Sort.by(direction, "category.name").and(Sort.by("name"))
+                : Sort.by(direction, field);
 
         return PageRequest.of(p, s, sort.and(Sort.by("id")));
     }
