@@ -1,5 +1,7 @@
 package es.jonay.kb.shopsystem.api.mappers;
 
+import java.util.List;
+
 import es.jonay.kb.shopsystem.api.dto.ItemDto;
 import es.jonay.kb.shopsystem.model.entities.Item;
 
@@ -22,6 +24,7 @@ public interface ItemMapper {
         dto.setIgnoreStock(item.getIgnoreStock());
         dto.setPrice(item.getPrice());
         dto.setNet(item.getCost());
+        dto.setPriceTiers(item.getPriceTiers() == null ? List.of() : List.copyOf(item.getPriceTiers()));
         return dto;
     }
 }

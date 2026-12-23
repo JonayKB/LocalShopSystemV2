@@ -46,6 +46,18 @@ public class ItemController {
         return itemService.findById(id);
     }
 
+    /** Botones rápidos de la pantalla de venta. */
+    @GetMapping("/quick")
+    public List<ItemDto> quick() {
+        return itemService.findQuick();
+    }
+
+    /** Lista completa de botones rápidos (ids de producto), en orden. Sustituye a la anterior. */
+    @PutMapping("/quick")
+    public List<ItemDto> setQuick(@RequestBody List<Long> ids) {
+        return itemService.setQuick(ids);
+    }
+
     @GetMapping("/categories/{categoryId}")
     public List<ItemDto> getByCategoryId(@PathVariable(name = "categoryId") final Long categoryId) {
         return itemService.findByCategoryId(categoryId);

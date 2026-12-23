@@ -67,6 +67,42 @@ public class TradeLine {
     @Column(name = "category_name")
     private String categoryName;
 
+    /** Precio de la ficha al vender; unitPrice puede ser menor por precio por cantidad. */
+    @Column(name = "list_price", precision = 12, scale = 2)
+    private BigDecimal listPrice;
+
+    /** Descuento de la línea. Siempre: lineTotal = unitPrice * quantity - discount. */
+    @Column(nullable = false, precision = 12, scale = 2)
+    private BigDecimal discount = BigDecimal.ZERO;
+
+    /** En una devolución, línea de la venta original que se devuelve. */
+    @Column(name = "refund_of_line_id")
+    private Long refundOfLineId;
+
+    public BigDecimal getListPrice() {
+        return listPrice;
+    }
+
+    public void setListPrice(BigDecimal listPrice) {
+        this.listPrice = listPrice;
+    }
+
+    public BigDecimal getDiscount() {
+        return discount;
+    }
+
+    public void setDiscount(BigDecimal discount) {
+        this.discount = discount;
+    }
+
+    public Long getRefundOfLineId() {
+        return refundOfLineId;
+    }
+
+    public void setRefundOfLineId(Long refundOfLineId) {
+        this.refundOfLineId = refundOfLineId;
+    }
+
     public BigDecimal getUnitCost() {
         return unitCost;
     }

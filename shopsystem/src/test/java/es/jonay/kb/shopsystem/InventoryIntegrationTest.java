@@ -59,12 +59,7 @@ class InventoryIntegrationTest {
 
     @BeforeEach
     void clean() {
-        jdbc.execute("SET FOREIGN_KEY_CHECKS = 0");
-        for (String t : new String[] { "stock_movements", "item_price_history", "trade_lines", "trades_items",
-                "trades", "invoice_counters", "items", "categories" }) {
-            jdbc.execute("DELETE FROM " + t);
-        }
-        jdbc.execute("SET FOREIGN_KEY_CHECKS = 1");
+        TestDatabase.cleanShop(jdbc);
         CategoryDto c = new CategoryDto();
         c.setName("Bebidas");
         c.setIgicRate(new BigDecimal("7.00"));

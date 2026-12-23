@@ -1,0 +1,48 @@
+import {
+  BookOpen, Box, Cake, Camera, Candy, Coffee, CupSoda, Euro, Fish, Flame, Flower2, Gem, Gift, Heart, IceCreamCone,
+  Leaf, LucideIcon, Magnet, Mail, Mountain, Music, Newspaper, Palette, Palmtree, PenLine, Printer, Shell, Ship, Shirt,
+  ShoppingBag, Sparkles, Sprout, Star, Store, Sun, Tag, Umbrella, Watch,
+} from 'lucide-react';
+
+/** Iconos que se pueden elegir para una sección. La clave es lo que se guarda: no la cambies. */
+export const SECTION_ICONS: Record<string, { icon: LucideIcon; label: string }> = {
+  sparkles: { icon: Sparkles, label: 'Brillos' },
+  star: { icon: Star, label: 'Estrella' },
+  tag: { icon: Tag, label: 'Etiqueta' },
+  euro: { icon: Euro, label: 'Euro' },
+  gift: { icon: Gift, label: 'Regalo' },
+  heart: { icon: Heart, label: 'Corazón' },
+  sprout: { icon: Sprout, label: 'Brote' },
+  flower: { icon: Flower2, label: 'Flor' },
+  leaf: { icon: Leaf, label: 'Hoja' },
+  palmtree: { icon: Palmtree, label: 'Palmera' },
+  sun: { icon: Sun, label: 'Sol' },
+  umbrella: { icon: Umbrella, label: 'Paraguas' },
+  mountain: { icon: Mountain, label: 'Montaña' },
+  shell: { icon: Shell, label: 'Concha' },
+  fish: { icon: Fish, label: 'Pez' },
+  ship: { icon: Ship, label: 'Barco' },
+  candy: { icon: Candy, label: 'Caramelo' },
+  'ice-cream': { icon: IceCreamCone, label: 'Helado' },
+  cake: { icon: Cake, label: 'Tarta' },
+  coffee: { icon: Coffee, label: 'Café' },
+  drink: { icon: CupSoda, label: 'Refresco' },
+  mail: { icon: Mail, label: 'Carta' },
+  magnet: { icon: Magnet, label: 'Imán' },
+  'shopping-bag': { icon: ShoppingBag, label: 'Bolsa' },
+  shirt: { icon: Shirt, label: 'Camiseta' },
+  palette: { icon: Palette, label: 'Paleta' },
+  gem: { icon: Gem, label: 'Joya' },
+  watch: { icon: Watch, label: 'Reloj' },
+  store: { icon: Store, label: 'Tienda' },
+  printer: { icon: Printer, label: 'Impresora' },
+  camera: { icon: Camera, label: 'Cámara' },
+  pen: { icon: PenLine, label: 'Bolígrafo' },
+  box: { icon: Box, label: 'Caja' },
+  book: { icon: BookOpen, label: 'Libro' },
+  newspaper: { icon: Newspaper, label: 'Periódico' },
+  music: { icon: Music, label: 'Música' },
+  flame: { icon: Flame, label: 'Llama' },
+};
+
+export const sectionIcon = (slug: string): LucideIcon => SECTION_ICONS[slug]?.icon ?? Sparkles;

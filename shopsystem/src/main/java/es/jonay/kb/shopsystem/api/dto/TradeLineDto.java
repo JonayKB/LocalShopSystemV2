@@ -98,4 +98,53 @@ public class TradeLineDto {
     public void setCategoryName(String categoryName) {
         this.categoryName = categoryName;
     }
+
+    /** Id de la línea: hace falta para indicar qué se devuelve. */
+    private Long id;
+    private BigDecimal listPrice;
+    private BigDecimal discount;
+    /** Unidades de esta línea que ya se han devuelto. */
+    private int refundedQuantity;
+    /** Importe ya devuelto de esta línea (positivo). */
+    private BigDecimal refundedTotal = BigDecimal.ZERO;
+
+    public Long getId() {
+        return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    public BigDecimal getListPrice() {
+        return listPrice;
+    }
+
+    public void setListPrice(BigDecimal listPrice) {
+        this.listPrice = listPrice;
+    }
+
+    public BigDecimal getDiscount() {
+        return discount;
+    }
+
+    public void setDiscount(BigDecimal discount) {
+        this.discount = discount;
+    }
+
+    public BigDecimal getRefundedTotal() {
+        return refundedTotal;
+    }
+
+    public void setRefundedTotal(BigDecimal refundedTotal) {
+        this.refundedTotal = refundedTotal;
+    }
+
+    public int getRefundedQuantity() {
+        return refundedQuantity;
+    }
+
+    public void setRefundedQuantity(int refundedQuantity) {
+        this.refundedQuantity = refundedQuantity;
+    }
 }

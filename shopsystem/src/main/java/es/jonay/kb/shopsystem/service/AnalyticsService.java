@@ -43,6 +43,9 @@ import es.jonay.kb.shopsystem.model.repository.IItemRepository;
  * coste y categoría del momento de la venta) y solo con ventas emitidas: las anuladas se
  * informan aparte. Los días se cuentan en la zona horaria de la tienda.
  *
+ * Las devoluciones restan (importe, unidades y beneficio) el día en que se hacen, pero no
+ * cuentan como ventas.
+ *
  * Beneficio bruto = base imponible - coste * unidades, solo en líneas con coste conocido.
  */
 @Service
@@ -380,7 +383,9 @@ public class AnalyticsService {
             base = base.add(l.taxBase());
             tax = tax.add(l.taxAmount());
             units += l.quantity();
-            trades.add(l.tradeId());
+            if (!l.refund()) {
+                trades.add(l.tradeId());
+            }
             if (l.unitCost() != null && l.unitCost().signum() > 0) {
                 BigDecimal c = l.unitCost().multiply(BigDecimal.valueOf(l.quantity())).setScale(2, RoundingMode.HALF_UP);
                 cost = cost.add(c);

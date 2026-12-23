@@ -55,12 +55,7 @@ class ApiIntegrationTest {
 
     @BeforeEach
     void setUp() throws Exception {
-        jdbc.execute("SET FOREIGN_KEY_CHECKS = 0");
-        for (String t : new String[] { "stock_movements", "item_price_history", "trade_lines", "trades_items",
-                "trades", "invoice_counters", "items", "categories" }) {
-            jdbc.execute("DELETE FROM " + t);
-        }
-        jdbc.execute("SET FOREIGN_KEY_CHECKS = 1");
+        TestDatabase.cleanShop(jdbc);
         String cat = json(post(CTX + "/categories/"), "{\"name\":\"Bebidas\",\"igicRate\":7}");
         categoryId = new com.fasterxml.jackson.databind.ObjectMapper().readTree(cat).get("id").asLong();
         json(post(CTX + "/items/"), """
@@ -99,7 +94,7 @@ class ApiIntegrationTest {
         mvc.perform(at(get(CTX + "/stock/movements?type=RESTOCK"))).andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(1));
         mvc.perform(at(get(CTX + "/stock/movement-types"))).andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(7));
+                .andExpect(jsonPath("$.length()").value(9));
     }
 
     @Test

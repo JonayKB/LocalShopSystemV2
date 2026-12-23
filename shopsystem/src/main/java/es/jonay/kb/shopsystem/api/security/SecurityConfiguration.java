@@ -62,6 +62,8 @@ public class SecurityConfiguration {
 						.requestMatchers(HttpMethod.GET, "/images/**").permitAll()
 						// Noticias publicadas: las ve la web pública. La gestión (/news/) exige sesión.
 						.requestMatchers(HttpMethod.GET, "/news/public").permitAll()
+						// Portada de la web: solo la lectura de lo visible. La gestión (/site/) exige sesión.
+						.requestMatchers(HttpMethod.GET, "/site/public").permitAll()
 						.anyRequest().authenticated())
 				.exceptionHandling(e -> e.authenticationEntryPoint((request, response, ex) -> {
 					response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);

@@ -27,6 +27,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import es.jonay.kb.shopsystem.api.config.TicketPrinterConfigurationProperties;
+import es.jonay.kb.shopsystem.api.dto.CashDtos;
 import es.jonay.kb.shopsystem.api.dto.TradeDto;
 import es.jonay.kb.shopsystem.api.dto.TradeLineDto;
 import es.jonay.kb.shopsystem.verifactu.VerifactuProperties;
@@ -74,6 +75,54 @@ class TicketPrinterServiceTest {
         printer.print(trade("CAFE"), "127.0.0.1", p.port(), false);
 
         assertThat(p.nextJob()).doesNotContain(OPEN_DRAWER);
+    }
+
+    @Test
+    void ticketConDescuentoYDuplicado() throws Exception {
+        FakePrinter p = start();
+        TradeDto t = trade("IMAN");
+        t.getLines().get(0).setDiscount(new BigDecimal("0.50"));
+        t.setDiscountTotal(new BigDecimal("0.50"));
+
+        printer.print(t, "127.0.0.1", p.port(), false);
+        assertThat(p.nextJob()).contains("Descuento incluido", "Descuentos:", "-0.50").doesNotContain("DUPLICADO");
+
+        printer.printDuplicate(t, "127.0.0.1", p.port());
+        assertThat(p.nextJob()).contains("DUPLICADO", "T-000001").doesNotContain(OPEN_DRAWER);
+    }
+
+    @Test
+    void ticketDeDevolucion() throws Exception {
+        FakePrinter p = start();
+        TradeDto t = trade("CAFE");
+        t.setInvoiceNumber("R-000001");
+        t.setRefundOfId(7L);
+        t.setRefundOfNumber("T-000007");
+        t.setRefundReason("Caducado");
+        t.setTotal(new BigDecimal("-3.00"));
+
+        printer.print(t, "127.0.0.1", p.port(), true);
+        assertThat(p.nextJob()).contains("RECTIFICATIVA", "R-000001", "Devolucion de : T-000007", "Motivo : Caducado", "-3.00")
+                .doesNotContain("Gracias por su compra");
+    }
+
+    @Test
+    void hojaDeCierreDeCaja() throws Exception {
+        FakePrinter p = start();
+        BigDecimal zero = new BigDecimal("0.00");
+        java.time.Instant opened = java.time.Instant.parse("2026-07-01T07:00:00Z");
+        CashDtos.Session s = new CashDtos.Session(4L, "CLOSED", opened, "ana", new BigDecimal("50.00"),
+                opened.plusSeconds(3600), "ana", 3, new BigDecimal("35.00"), new BigDecimal("12.00"), zero, zero, zero, zero,
+                zero, new BigDecimal("25.50"), new BigDecimal("59.50"), new BigDecimal("57.50"), new BigDecimal("-2.00"),
+                new BigDecimal("12.00"), null, null, new BigDecimal("50.00"), "Revisar",
+                List.of(new CashDtos.Movement(1L, "OUT", new BigDecimal("25.50"), "Pago al panadero", opened, "ana")));
+
+        printer.printCashSession(s, "127.0.0.1", p.port());
+
+        String out = p.nextJob();
+        assertThat(out).contains("CIERRE DE CAJA N. 4", "NO ES UNA FACTURA", "01/07/2026 08:00", "Retirada: Pago al panadero",
+                "-25.50", "59.50", "57.50", "DESCUADRE (falta)", "Se retira", "7.50", "Nota: Revisar");
+        assertThat(out).doesNotContain("Devoluciones", "datafono", OPEN_DRAWER);
     }
 
     @Test

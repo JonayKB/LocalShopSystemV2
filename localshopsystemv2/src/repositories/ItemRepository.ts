@@ -24,6 +24,24 @@ class ItemRepository {
     return response.data;
   }
 
+  /** Productos por nombre (para elegir uno). */
+  async search(name: string, size = 8): Promise<Item[]> {
+    const response = await api.get<Page<Item>>(`items/0/${size}`, { params: { name, sortBy: "name", ascending: true } });
+    return response.data.content;
+  }
+
+  /** Botones rápidos de la pantalla de venta, en su orden. */
+  async getQuick(): Promise<Item[]> {
+    const response = await api.get<Item[]>("items/quick");
+    return response.data;
+  }
+
+  /** Sustituye los botones rápidos por estos productos, en este orden. */
+  async setQuick(ids: number[]): Promise<Item[]> {
+    const response = await api.put<Item[]>("items/quick", ids);
+    return response.data;
+  }
+
   /** Alta o edición (si el código ya existe se edita conservando su historial). */
   async addItem(item: Item, _token?: string | null): Promise<Item> {
     const response = await api.post<Item>("items/", item);

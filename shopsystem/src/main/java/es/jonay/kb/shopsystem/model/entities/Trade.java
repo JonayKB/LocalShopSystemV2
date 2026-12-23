@@ -11,10 +11,13 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToMany;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.PreRemove;
 import jakarta.persistence.Table;
@@ -73,6 +76,33 @@ public class Trade {
 
     @Column(precision = 12, scale = 2)
     private BigDecimal total;
+
+    /** Suma de los descuentos de las líneas (negativa en las devoluciones). */
+    @Column(name = "discount_total", nullable = false, precision = 12, scale = 2)
+    private BigDecimal discountTotal = BigDecimal.ZERO;
+
+    /** Identificador del cobro generado por la caja: repetirlo no crea otra venta. */
+    @Column(name = "client_request_id", length = 64)
+    private String clientRequestId;
+
+    /** Huella del contenido pedido, para detectar que se repite el identificador con otra cesta. */
+    @Column(name = "client_request_hash", length = 64)
+    private String clientRequestHash;
+
+    /** Venta que devuelve este documento (importes y cantidades negativos). Null = es una venta. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "refund_of_id")
+    private Trade refundOf;
+
+    @Column(name = "refund_reason", length = 255)
+    private String refundReason;
+
+    /** Caja abierta al vender y al anular (null = no había ninguna abierta). */
+    @Column(name = "cash_session_id")
+    private Long cashSessionId;
+
+    @Column(name = "cancel_session_id")
+    private Long cancelSessionId;
 
     public Trade() {
     }
@@ -191,6 +221,63 @@ public class Trade {
 
     public void setTotal(BigDecimal total) {
         this.total = total;
+    }
+
+    public BigDecimal getDiscountTotal() {
+        return discountTotal;
+    }
+
+    public void setDiscountTotal(BigDecimal discountTotal) {
+        this.discountTotal = discountTotal;
+    }
+
+    public String getClientRequestId() {
+        return clientRequestId;
+    }
+
+    public String getClientRequestHash() {
+        return clientRequestHash;
+    }
+
+    public void setClientRequest(String id, String hash) {
+        this.clientRequestId = id;
+        this.clientRequestHash = id == null ? null : hash;
+    }
+
+    public Trade getRefundOf() {
+        return refundOf;
+    }
+
+    public void setRefundOf(Trade refundOf) {
+        this.refundOf = refundOf;
+    }
+
+    public boolean isRefund() {
+        return refundOf != null;
+    }
+
+    public String getRefundReason() {
+        return refundReason;
+    }
+
+    public void setRefundReason(String refundReason) {
+        this.refundReason = refundReason;
+    }
+
+    public Long getCashSessionId() {
+        return cashSessionId;
+    }
+
+    public void setCashSessionId(Long cashSessionId) {
+        this.cashSessionId = cashSessionId;
+    }
+
+    public Long getCancelSessionId() {
+        return cancelSessionId;
+    }
+
+    public void setCancelSessionId(Long cancelSessionId) {
+        this.cancelSessionId = cancelSessionId;
     }
 
     @Override

@@ -67,6 +67,11 @@ public class GlobalExceptionHandler {
         return body(HttpStatus.CONFLICT, e.getMessage());
     }
 
+    @ExceptionHandler(PriceChangedException.class)
+    public ResponseEntity<String> priceChanged(PriceChangedException e) {
+        return body(HttpStatus.PRECONDITION_FAILED, e.getMessage());
+    }
+
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<String> integrity(DataIntegrityViolationException e) {
         logger.warn("Violación de integridad", e);

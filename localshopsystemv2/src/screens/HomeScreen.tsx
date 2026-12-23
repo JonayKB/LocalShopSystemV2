@@ -7,179 +7,19 @@ import {
   useSpring,
   Variants,
 } from 'framer-motion'
-import {
-  ArrowDown,
-  BookOpen,
-  Box,
-  Candy,
-  Coffee,
-  Flame,
-  Gem,
-  IceCreamCone,
-  Lock,
-  LucideIcon,
-  Magnet,
-  Mail,
-  MapPin,
-  Mountain,
-  Palette,
-  Palmtree,
-  Printer,
-  ShoppingBag,
-  Sparkles,
-  Sprout,
-  Store,
-} from 'lucide-react'
+import { ArrowDown, ExternalLink, Lock, Mail, MapPin, Phone } from 'lucide-react'
 import NewsSection from '../components/NewsSection'
+import ImageRespository from '../repositories/ImageRepository'
+import { SectionLine, SiteSection } from '../models/Site'
+import { sectionIcon } from '../utils/sectionIcons'
+import { DEFAULT_SITE } from '../utils/siteDefaults'
+import { usePublicSite } from '../utils/usePublicSite'
 import '../styles/home.css'
 
 type Props = {}
 
-type Line = {
-  text: string;
-  highlight?: boolean; // texto destacado (p. ej. ¡NOVEDAD!)
-  sub?: boolean;       // sub-elemento (sangrado)
-  mail?: string;       // si existe, se muestra como enlace mailto
-}
-
-type Section = {
-  icon: LucideIcon;
-  title: string;
-  tag?: string;
-  lines: Line[];
-  note?: string;
-}
-
 // Nombre del negocio
 const BUSINESS_NAME = 'Kiosco Botanico'
-
-// Marca de la tienda de Nieves: cambia aquí el nombre cuando lo tengas definido.
-const NIEVES_STORE_NAME = 'La tienda de Maca'
-
-const SECTIONS: Section[] = [
-  {
-    icon: Sparkles,
-    title: 'Artículos Novedad',
-    tag: 'Novedad',
-    lines: [{ text: 'Cromos Liga Reposición' }],
-  },
-  {
-    icon: Sprout,
-    title: 'Plantas y semillas',
-    lines: [{ text: 'Novedades en plantas disponibles en macetas M11, M12 y M13' }],
-  },
-  {
-    icon: Candy,
-    title: 'Momentos dulces',
-    lines: [
-      { text: 'Disfruta de tus chocolatinas de siempre' },
-      { text: '¡NOVEDAD! SNIKERS CREAMY', highlight: true },
-    ],
-  },
-  {
-    icon: IceCreamCone,
-    title: 'Helados',
-    tag: 'Producto ecológico',
-    lines: [{ text: 'Helados Kalise y Palettas' }],
-    note: 'Palettas, ¡los helados más buscados del planeta!',
-  },
-  {
-    icon: Coffee,
-    title: 'Pausa para el café',
-    lines: [
-      { text: 'Disponemos de café para llevar a elegir entre: café solo, cortado, descafeinado, capuccino y chocolate' },
-      { text: '¡Todo de la marca Nescafé, con la calidad de siempre!' },
-    ],
-  },
-  {
-    icon: Mail,
-    title: 'Souvenirs',
-    lines: [
-      { text: 'Amplia gama de postales de distintos tamaños y modelos' },
-      { text: 'Postal arena, postal estándar, postal cuadrada, postal apaisada' },
-    ],
-  },
-  {
-    icon: Magnet,
-    title: 'Imanes',
-    lines: [
-      { text: 'Gran muestrario de imanes relieve con acabados brillantes' },
-      { text: 'Novedades en imanes con imágenes de las islas y el Puerto de la Cruz. Acabado brillante/mate. Un detalle espectacular como recuerdo.' },
-    ],
-  },
-  {
-    icon: ShoppingBag,
-    title: 'El Rincón de POPO',
-    lines: [{ text: 'Totebag, sombreros, gorras, toallas, tazas, abanicos, posavasos, etc.' }],
-  },
-  {
-    icon: Palmtree,
-    title: 'COCOS',
-    lines: [{ text: '¡Al mejor precio!' }],
-  },
-  {
-    icon: Palette,
-    title: 'Artículos de newys',
-    lines: [
-      { text: 'El arte en tu ropa' },
-      { text: 'Gorras, camisas, totebag, tazas… un sinfín de artículos con imágenes únicas. El arte canario plasmado en artículos de recuerdo.' },
-    ],
-  },
-  {
-    icon: Gem,
-    title: 'Milena',
-    lines: [{ text: 'Amplia gama de pulseras y tobilleras' }],
-  },
-  {
-    icon: Mountain,
-    title: 'Pulseras Volcánicas',
-    lines: [
-      { text: 'Pulseras volcánicas, chakra, zodiacos, olivina…' },
-      { text: 'Amplio surtido de pulseras de Canarias, elige la tuya' },
-    ],
-  },
-  {
-    icon: Store,
-    title: 'Pequeño Bazar',
-    lines: [{ text: 'Disponemos de artículos de necesidad. Pregunta por lo que necesites' }],
-  },
-  {
-    icon: Printer,
-    title: 'Fotocopias',
-    lines: [
-      { text: 'Servicio de impresión en A4 y A3 Blanco y Negro y COLOR.' },
-      { text: 'Plastificados y encuadernaciones' },
-      { text: 'Imprime tus BONO para regalo aquí' },
-      { text: 'kbotanico@gmail.com', mail: 'kbotanico@gmail.com', sub: true },
-    ],
-  },
-  {
-    icon: Box,
-    title: 'Impresión 3D',
-    lines: [
-      { text: 'Servicio de impresión 3D, distintos tamaños y colores. Alta calidad, productos de confianza.' },
-      { text: 'Haz tus encargos personalizados.' },
-    ],
-  },
-  {
-    icon: BookOpen,
-    title: 'Libros de Canarias',
-    lines: [
-      { text: 'Surtido de libros de Canarias, desde guías de Tenerife hasta literatura, gastronomía, flora y fauna (algunos bajo pedido)' },
-      { text: 'Calendarios de pared y sobremesa' },
-    ],
-  },
-  {
-    icon: Flame,
-    title: NIEVES_STORE_NAME,
-    tag: 'Artesanal',
-    lines: [
-      { text: 'Jabones artesanales, waxmell, velas aromáticas…' },
-      { text: 'Deleita tus sentidos con los olores de los productos artesanales de la trastienda de Maca' },
-      { text: `Disponible en ${BUSINESS_NAME}` },
-    ],
-  },
-]
 
 const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1]
 
@@ -273,7 +113,44 @@ const BotanicalMark = ({ reduced }: { reduced: boolean }) => (
   </svg>
 )
 
+const LineText = ({ line }: { line: SectionLine }) => {
+  if (!line.link) return <>{line.text}</>
+  const web = /^https?:/i.test(line.link)
+  const Icon = web ? ExternalLink : /^tel:/i.test(line.link) ? Phone : Mail
+  return (
+    <a href={line.link} {...(web ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
+      <Icon size={15} strokeWidth={1.9} aria-hidden="true" />
+      {line.text}
+    </a>
+  )
+}
+
+/** Fotos de una sección: una sola va grande; varias, en cuadrícula. Se abren al pulsarlas. */
+const SectionPhotos = ({ section }: { section: SiteSection }) => (
+  <div className={`home-photos ${section.images.length === 1 ? 'is-single' : ''}`}>
+    {section.images.map(image => (
+      <figure key={image.name}>
+        <a href={ImageRespository.url(image.name)} target="_blank" rel="noopener noreferrer"
+          aria-label={`Ver foto${image.caption ? `: ${image.caption}` : ` de ${section.title}`}`}>
+          <img
+            src={ImageRespository.url(image.name, section.images.length === 1 ? 1024 : 640)}
+            alt={image.caption ?? ''}
+            loading="lazy"
+            onError={(e) => { e.currentTarget.closest('figure')?.classList.add('is-broken') }}
+          />
+        </a>
+        {image.caption && <figcaption>{image.caption}</figcaption>}
+      </figure>
+    ))}
+  </div>
+)
+
 const HomeScreen = (props: Props) => {
+  const site = usePublicSite()
+  // En la primera visita el hueco se reserva con los textos de partida, sin enseñarlos.
+  const header = (site ?? DEFAULT_SITE).header
+  const pending = site ? undefined : { visibility: 'hidden' as const }
+  const sections = site?.sections ?? []
   const reduced = !!useReducedMotion()
 
   // Barra de progreso de lectura (fina y sólida)
@@ -314,12 +191,12 @@ const HomeScreen = (props: Props) => {
             </motion.h1>
 
             <motion.p className="home-subtitle" variants={heroItem}>
-              Fotocopias, plantas, regalos y recuerdos de Canarias. Descubre todas las novedades de nuestras secciones.
+              <span style={pending}>{header.subtitle}</span>
             </motion.p>
 
             <motion.span className="home-meta" variants={heroItem}>
               <MapPin size={17} strokeWidth={1.9} aria-hidden="true" />
-              Puerto de la Cruz, Tenerife · Enfrente del Jardín Botánico
+              <span style={pending}>{header.location}</span>
             </motion.span>
 
             <motion.div className="home-actions" variants={heroItem}>
@@ -331,7 +208,11 @@ const HomeScreen = (props: Props) => {
           </motion.div>
 
           <div className="home-art">
-            <BotanicalMark reduced={reduced} />
+            {header.image ? (
+              <img src={ImageRespository.url(header.image, 1024)} alt="" />
+            ) : (
+              <BotanicalMark reduced={reduced} />
+            )}
           </div>
         </section>
 
@@ -345,16 +226,16 @@ const HomeScreen = (props: Props) => {
           viewport={{ once: true, amount: 0.6 }}
           variants={rowItem}
         >
-          <h2>Novedades y secciones</h2>
-          <small>{SECTIONS.length} secciones</small>
+          <h2>{header.sectionsTitle}</h2>
+          {sections.length > 0 && <small>{sections.length === 1 ? '1 sección' : `${sections.length} secciones`}</small>}
         </motion.div>
 
         <ol className="home-list">
-          {SECTIONS.map((section, index) => {
-            const Icon = section.icon
+          {sections.map((section, index) => {
+            const Icon = sectionIcon(section.icon)
             return (
               <motion.li
-                key={section.title}
+                key={section.id ?? section.title}
                 className="home-row"
                 variants={rowVariants}
                 initial={hidden}
@@ -381,21 +262,15 @@ const HomeScreen = (props: Props) => {
                   {section.lines.map((line, i) => (
                     <p
                       key={i}
-                      className={['home-line', line.highlight ? 'is-new' : '', line.sub ? 'is-sub' : '']
+                      className={['home-line', line.style === 'HIGHLIGHT' ? 'is-new' : '', line.style === 'SUB' ? 'is-sub' : '']
                         .join(' ')
                         .trim()}
                     >
-                      {line.mail ? (
-                        <a href={`mailto:${line.mail}`}>
-                          <Mail size={15} strokeWidth={1.9} aria-hidden="true" />
-                          {line.text}
-                        </a>
-                      ) : (
-                        line.text
-                      )}
+                      <LineText line={line} />
                     </p>
                   ))}
                   {section.note && <p className="home-note">{section.note}</p>}
+                  {section.images.length > 0 && <SectionPhotos section={section} />}
                 </motion.div>
               </motion.li>
             )

@@ -72,6 +72,9 @@ public class DailyReportDto {
     private BigDecimal cardTotal = BigDecimal.ZERO;
     private int cashCount;
     private int cardCount;
+    /** Devoluciones del día (importe en positivo). Ya están restadas de los totales. */
+    private int refundCount;
+    private BigDecimal refundTotal = BigDecimal.ZERO;
     private List<Row> products = new ArrayList<>();
     private List<CategoryBlock> categories = new ArrayList<>();
 
@@ -145,5 +148,21 @@ public class DailyReportDto {
 
     public void setCardCount(int cardCount) {
         this.cardCount = cardCount;
+    }
+
+    public int getRefundCount() {
+        return refundCount;
+    }
+
+    public void setRefundCount(int refundCount) {
+        this.refundCount = refundCount;
+    }
+
+    public BigDecimal getRefundTotal() {
+        return refundTotal;
+    }
+
+    public void setRefundTotal(BigDecimal refundTotal) {
+        this.refundTotal = refundTotal;
     }
 }

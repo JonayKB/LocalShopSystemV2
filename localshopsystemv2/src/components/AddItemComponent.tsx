@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useState } from 'react'
+import React, { useContext, useEffect, useRef, useState } from 'react'
 import { X } from 'lucide-react';
 import { MainContext } from './MainContextProvider';
 import Category from '../models/Category';
@@ -7,8 +7,10 @@ import ItemRepository from '../repositories/ItemRepository';
 import ImageRespository from '../repositories/ImageRepository';
 import Cropper, { Area } from 'react-easy-crop';
 import getCroppedImg from '../utils/CropImage';
+import BarcodeListener, { ignoreScan } from './BarcodeListener';
 import ItemHistory from './ItemHistory';
 import ModalPortal from './ModalPortal';
+import PriceTiersEditor, { TierDraft, toDrafts, toTiers } from './PriceTiersEditor';
 
 
 
@@ -26,6 +28,8 @@ const AddItemComponent = (props: Props) => {
     const [crop, setCrop] = useState({ x: 0, y: 0 })
     const [zoom, setZoom] = useState(0.5)
     const [stockNote, setStockNote] = useState('');
+    const [tiers, setTiers] = useState<TierDraft[]>([]);
+    const form = useRef<HTMLFormElement>(null);
     const itemRepository = new ItemRepository();
     const imageRepository = new ImageRespository();
 
@@ -38,6 +42,7 @@ const AddItemComponent = (props: Props) => {
         setZoom(0.5);
         // Al abrir otro producto se descarta la foto anterior: nunca se reutiliza por error.
         setCroppedImage(null);
+        setTiers(toDrafts(openAddItemModal?.priceTiers));
         setImageUrl(openAddItemModal?.image ? ImageRespository.url(openAddItemModal.image, 640) : undefined);
     }, [openAddItemModal]);
 
@@ -90,6 +95,7 @@ const AddItemComponent = (props: Props) => {
             // vendió algo, solo se aplica la diferencia que haya escrito el usuario.
             originalStock: isNew ? undefined : openAddItemModal?.stock ?? 0,
             stockNote: stockNote.trim() || undefined,
+            priceTiers: toTiers(tiers),
         };
         if (newItem.id < 0 || newItem.name === '' || !(newItem.price > 0) || newItem.categoryId < 0 || newItem.net < 0) {
             alert('Rellena los datos correctamente');
@@ -131,7 +137,8 @@ const AddItemComponent = (props: Props) => {
                 </button>
                 <h2>{isNew ? 'Nuevo producto' : 'Editar producto'}</h2>
 
-                <form onSubmit={onSubmit}>
+                <form ref={form} onSubmit={onSubmit}>
+                    <BarcodeListener handleBarcodeScan={ignoreScan} within={form} />
                     <div className="form-grid">
                         <div className="field">
                             <label htmlFor="code">Código</label>
@@ -216,6 +223,8 @@ const AddItemComponent = (props: Props) => {
                             />
                             <span className="field-hint">Lo que te cuesta a ti, sin IGIC</span>
                         </div>
+
+                        <PriceTiersEditor tiers={tiers} price={item.price ?? 0} onChange={setTiers} />
 
                         <div className="field">
                             <label htmlFor="stock">{isNew ? 'Stock inicial' : 'Stock actual'}</label>

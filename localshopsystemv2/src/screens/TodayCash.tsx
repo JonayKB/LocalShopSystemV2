@@ -7,6 +7,8 @@ import { today } from '../utils/dates';
 import TradeRepository from '../repositories/TradeRepository';
 import { Printer, LayoutList } from 'lucide-react';
 import PageHeader from '../components/PageHeader';
+import CashDrawer from '../components/cash/CashDrawer';
+import CashHistory from '../components/cash/CashHistory';
 import { eur } from '../utils/format';
 
 type Props = {}
@@ -16,6 +18,8 @@ const TodayCash = (props: Props) => {
     const navitigation = useNavigate();
     const [summary, setSummary] = useState<Summary>();
     const [categories, setCategories] = useState<CategoryShare[]>();
+    /** Cierres hechos desde esta pantalla: hace que se recargue el histórico. */
+    const [closings, setClosings] = useState(0);
     const [error, setError] = useState<string | null>(null);
     const [printing, setPrinting] = useState<'products' | 'categories' | null>(null);
     const [printMsg, setPrintMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -47,7 +51,7 @@ const TodayCash = (props: Props) => {
                 setSummary(s);
                 setCategories(c);
             })
-            .catch(() => setError('No se pudo cargar la caja del día.'));
+            .catch(() => setError('No se pudieron cargar los ingresos de hoy.'));
     }, [token, navitigation]);
 
     const t = summary?.current;
@@ -56,8 +60,8 @@ const TodayCash = (props: Props) => {
         <>
             <PageHeader
                 eyebrow="Día a día"
-                title="Caja del día"
-                sub="Ingresos de hoy por forma de pago y por categoría. Las ventas anuladas no se incluyen."
+                title="Caja"
+                sub="Abre la caja con su fondo, apunta lo que entra y sale, y ciérrala contando el dinero. Debajo, los ingresos de hoy."
                 actions={
                     <>
                         <button type="button" className="btn" disabled={printing !== null}
@@ -78,6 +82,8 @@ const TodayCash = (props: Props) => {
                     {printMsg.text}
                 </div>
             )}
+            <CashDrawer onClosed={() => setClosings(n => n + 1)} />
+            <h2 className="section-title cash-today">Ingresos de hoy</h2>
             {error ? (
                 <div className="cart-error" role="alert">{error}</div>
             ) : !t || !categories ? (
@@ -127,6 +133,7 @@ const TodayCash = (props: Props) => {
                 </section>
                 </>
             )}
+            <CashHistory version={closings} />
         </>
     );
 }

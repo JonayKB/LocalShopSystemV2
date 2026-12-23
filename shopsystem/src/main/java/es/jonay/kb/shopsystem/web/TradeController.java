@@ -23,8 +23,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 import es.jonay.kb.shopsystem.api.dto.DailyReportDto;
 import es.jonay.kb.shopsystem.api.dto.ItemDto;
+import es.jonay.kb.shopsystem.api.dto.RefundRequest;
 import es.jonay.kb.shopsystem.api.dto.SaleRequest;
 import es.jonay.kb.shopsystem.api.dto.TradeDto;
+import es.jonay.kb.shopsystem.service.RefundService;
 import es.jonay.kb.shopsystem.service.TicketPrinterService;
 import es.jonay.kb.shopsystem.service.TradeService;
 import es.jonay.kb.shopsystem.model.entities.PaymentMethod;
@@ -33,13 +35,16 @@ import jakarta.servlet.http.HttpServletRequest;
 @RestController
 @RequestMapping("trade")
 public class TradeController {
-    private static final int PORT = 63018;
+    private static final int PORT = PrinterAddress.PORT;
     private final TradeService tradeService;
+    private final RefundService refundService;
     private final TicketPrinterService ticketPrinterService;
     private static final Logger logger = LoggerFactory.getLogger(TradeController.class);
 
-    public TradeController(TradeService tradeService, TicketPrinterService ticketPrinterService) {
+    public TradeController(TradeService tradeService, RefundService refundService,
+            TicketPrinterService ticketPrinterService) {
         this.tradeService = tradeService;
+        this.refundService = refundService;
         this.ticketPrinterService = ticketPrinterService;
     }
 
@@ -58,13 +63,55 @@ public class TradeController {
         return tradeService.save(entity);
     }
 
-    /** Venta desde la caja: líneas {itemId, quantity}. Imprime y abre el cajón si toca. */
+    /**
+     * Venta desde la caja. Imprime y abre el cajón si toca. Repetir la petición con el mismo
+     * requestId (se cortó la conexión) no crea otra venta.
+     */
     @PostMapping("/sale")
     public TradeDto sale(@RequestBody SaleRequest sale, HttpServletRequest request) {
         PaymentMethod method = PaymentMethod.parse(sale.paymentMethod());
-        TradeDto trade = tradeService.sell(sale.lines(), method);
-        afterSale(trade, method, sale.print(), request);
+        TradeDto trade = tradeService.sell(sale, method);
+        if (!trade.isReplayed()) { // cobro repetido: el cajón ya se abrió y el ticket ya se imprimió
+            afterSale(trade, method, sale.print(), request);
+        }
         return trade;
+    }
+
+    /** Devuelve parte de una venta. Crea un documento nuevo con importes negativos. */
+    @PostMapping("/{id}/refund")
+    public TradeDto refund(@PathVariable(name = "id") final Long id, @RequestBody RefundRequest refund,
+            HttpServletRequest request) {
+        TradeDto trade = refundService.refund(id, refund);
+        if (!trade.isReplayed()) {
+            afterSale(trade, PaymentMethod.parse(trade.getPaymentMethod()), refund.print(), request);
+        }
+        return trade;
+    }
+
+    /** Vuelve a imprimir el ticket, marcado como duplicado. No abre el cajón. */
+    @PostMapping("/{id}/print")
+    public ResponseEntity<String> reprint(@PathVariable(name = "id") final Long id, HttpServletRequest request) {
+        TradeDto trade = tradeService.findById(id)
+                .orElseThrow(() -> new NoSuchElementException("Venta no encontrada: " + id));
+        try {
+            ticketPrinterService.printDuplicate(trade, PrinterAddress.ip(request), PrinterAddress.PORT);
+            return ResponseEntity.ok().build();
+        } catch (Exception e) {
+            logger.warn("No se pudo reimprimir el ticket: {}", e.getMessage());
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .body("No se pudo imprimir: " + e.getMessage());
+        }
+    }
+
+    /** Buscador: fechas (incluidas), número de ticket, código de barras o nombre de producto. */
+    @GetMapping("/search")
+    public Page<TradeDto> search(
+            @RequestParam(name = "from", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(name = "to", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(name = "q", required = false) String q,
+            @RequestParam(name = "page", defaultValue = "0") int page,
+            @RequestParam(name = "size", defaultValue = "12") int size) {
+        return tradeService.search(from, to, q, page, size);
     }
 
     /** Formato antiguo: un elemento por unidad vendida. Se mantiene por compatibilidad. */
@@ -82,7 +129,7 @@ public class TradeController {
 
     /** Ticket y cajón (impresora del cliente). Un fallo aquí nunca afecta a la venta ya guardada. */
     private void afterSale(TradeDto trade, PaymentMethod method, boolean print, HttpServletRequest request) {
-        String clientIp = clientIp(request);
+        String clientIp = PrinterAddress.ip(request);
         try {
             // Con tarjeta no entra dinero en el cajón: no se abre.
             boolean openDrawer = method == PaymentMethod.CASH;
@@ -94,16 +141,6 @@ public class TradeController {
         } catch (Exception e) {
             logger.warn("Impresora no disponible (la venta se ha guardado igualmente): {}", e.getMessage());
         }
-    }
-
-    private static String clientIp(HttpServletRequest request) {
-        String clientIp = request.getHeader("X-Forwarded-For");
-        if (clientIp == null || clientIp.isEmpty()) {
-            clientIp = request.getRemoteAddr();
-        } else {
-            clientIp = clientIp.split(",")[0].trim(); // el primero es el cliente original
-        }
-        return clientIp;
     }
 
     /**

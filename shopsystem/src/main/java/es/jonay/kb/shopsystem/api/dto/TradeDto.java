@@ -26,6 +26,16 @@ public class TradeDto {
     private BigDecimal totalTax;
     private BigDecimal total;
 
+    private BigDecimal discountTotal;
+    /** Si es una devolución: venta que se devuelve (id y número legible) y motivo. */
+    private Long refundOfId;
+    private String refundOfNumber;
+    private String refundReason;
+    /** Importe ya devuelto de esta venta (positivo; 0 si no hay devoluciones). */
+    private BigDecimal refundedTotal = BigDecimal.ZERO;
+    /** true si esta respuesta es la de un cobro repetido: la venta ya estaba guardada. */
+    private boolean replayed;
+
     /** Estado de envío a la AEAT del último registro de la venta: PENDING, ACCEPTED, ACCEPTED_WITH_ERRORS o REJECTED. Null si no hay registro. */
     private String verifactuStatus;
     /** URL que lleva el QR tributario del ticket. Null si VERI*FACTU está desactivado o no hay alta. */
@@ -171,6 +181,54 @@ public class TradeDto {
 
     public void setVerifactuQrUrl(String verifactuQrUrl) {
         this.verifactuQrUrl = verifactuQrUrl;
+    }
+
+    public BigDecimal getDiscountTotal() {
+        return discountTotal;
+    }
+
+    public void setDiscountTotal(BigDecimal discountTotal) {
+        this.discountTotal = discountTotal;
+    }
+
+    public Long getRefundOfId() {
+        return refundOfId;
+    }
+
+    public void setRefundOfId(Long refundOfId) {
+        this.refundOfId = refundOfId;
+    }
+
+    public String getRefundOfNumber() {
+        return refundOfNumber;
+    }
+
+    public void setRefundOfNumber(String refundOfNumber) {
+        this.refundOfNumber = refundOfNumber;
+    }
+
+    public String getRefundReason() {
+        return refundReason;
+    }
+
+    public void setRefundReason(String refundReason) {
+        this.refundReason = refundReason;
+    }
+
+    public BigDecimal getRefundedTotal() {
+        return refundedTotal;
+    }
+
+    public void setRefundedTotal(BigDecimal refundedTotal) {
+        this.refundedTotal = refundedTotal;
+    }
+
+    public boolean isReplayed() {
+        return replayed;
+    }
+
+    public void setReplayed(boolean replayed) {
+        this.replayed = replayed;
     }
 
     @Override

@@ -4,6 +4,7 @@ import {
   Boxes,
   FileDown,
   Globe,
+  LayoutTemplate,
   LineChart,
   LogOut,
   Menu,
@@ -23,7 +24,7 @@ const GROUPS = [
     links: [
       { to: 'home', label: 'Vender', icon: ShoppingBag },
       { to: 'trades', label: 'Ventas', icon: Receipt },
-      { to: 'today-cash', label: 'Caja del día', icon: Wallet },
+      { to: 'today-cash', label: 'Caja', icon: Wallet },
     ],
   },
   {
@@ -32,6 +33,7 @@ const GROUPS = [
       { to: 'items', label: 'Productos', icon: Package },
       { to: 'stock', label: 'Stock', icon: Boxes },
       { to: 'news', label: 'Noticias', icon: Newspaper },
+      { to: 'site', label: 'Secciones web', icon: LayoutTemplate },
     ],
   },
   {

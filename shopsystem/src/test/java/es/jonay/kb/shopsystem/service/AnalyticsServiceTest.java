@@ -106,6 +106,21 @@ class AnalyticsServiceTest {
     }
 
     @Test
+    void lasDevolucionesRestanPeroNoCuentanComoVenta() {
+        Date date = Date.from(LocalDateTime.parse("2025-06-03T12:00").atZone(CANARY).toInstant());
+        all.add(new SaleLineRow(9L, date, PaymentMethod.CASH, 1L, "Agua", "Bebidas", -2, new BigDecimal("-2.40"),
+                new BigDecimal("-2.24"), new BigDecimal("-0.16"), new BigDecimal("0.50"), 2L));
+        Summary s = analytics.summary(FROM, TO);
+
+        assertThat(s.current().revenue()).isEqualByComparingTo("10.00");
+        assertThat(s.current().units()).isEqualTo(7);
+        assertThat(s.current().trades()).isEqualTo(3);
+        assertThat(s.current().cost()).isEqualByComparingTo("4.30");
+        assertThat(s.current().profit()).isEqualByComparingTo("4.11"); // 5,35 - (2,24 - 1,00)
+        assertThat(s.current().cashRevenue()).isEqualByComparingTo("4.00");
+    }
+
+    @Test
     void evolucionDiariaRellenaLosDiasSinVentasYRespetaLaZonaHoraria() {
         List<TimePoint> days = analytics.salesOverTime(FROM, TO, "day");
 

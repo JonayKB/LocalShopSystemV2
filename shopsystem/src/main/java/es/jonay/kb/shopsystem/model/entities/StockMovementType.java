@@ -11,6 +11,10 @@ public enum StockMovementType {
     SALE(-1, "Venta", false),
     /** Anulación de una venta: vuelve el stock (la genera el sistema). */
     SALE_CANCEL(1, "Venta anulada", false),
+    /** Devolución de un cliente (la genera el sistema). */
+    SALE_RETURN(1, "Devolución de cliente", false),
+    /** Anulación de una devolución: el producto vuelve a salir (la genera el sistema). */
+    SALE_RETURN_CANCEL(-1, "Devolución anulada", false),
     /** Entrada de mercancía del proveedor. */
     RESTOCK(1, "Entrada de mercancía", true),
     /** Devolución al proveedor. */

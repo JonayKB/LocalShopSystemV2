@@ -16,6 +16,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import es.jonay.kb.shopsystem.api.config.TicketPrinterConfigurationProperties;
+import es.jonay.kb.shopsystem.api.dto.CashDtos;
 import es.jonay.kb.shopsystem.api.dto.DailyReportDto;
 import es.jonay.kb.shopsystem.api.dto.ItemDto;
 import es.jonay.kb.shopsystem.api.dto.TradeDto;
@@ -42,6 +43,14 @@ public class TicketPrinterService {
     };
     private static final byte[] OPEN_DRAWER = new byte[] { 0x1B, 0x70, 0x00, 0x19, (byte) 0xFA };
     private static final byte[] CUT = new byte[] { 0x1D, 0x56, 0x00 }; // Full cut
+
+    private static final byte[] LEFT = new byte[] { 0x1B, 0x61, 0x00, 0x1B, 0x45, 0x00 }; // izquierda, sin negrita
+    private static final byte[] BOLD_ON = new byte[] { 0x1B, 0x45, 0x01 };
+    private static final byte[] BOLD_OFF = new byte[] { 0x1B, 0x45, 0x00 };
+    private static final byte[] SEPARATOR = ("-".repeat(TOTAL_WIDTH) + "\n").getBytes(StandardCharsets.US_ASCII);
+    private static final java.time.format.DateTimeFormatter SHEET_TIME = java.time.format.DateTimeFormatter
+            .ofPattern("dd/MM/yyyy HH:mm");
+    private static final java.time.ZoneId SHEET_ZONE = java.time.ZoneId.of("Atlantic/Canary");
 
     public TicketPrinterService(TicketPrinterConfigurationProperties config, VerifactuProperties verifactu)
             throws Exception {
@@ -96,6 +105,15 @@ public class TicketPrinterService {
     }
 
     public void print(TradeDto tradeDto, String ip, int port, boolean openDrawer) throws Exception {
+        print(tradeDto, ip, port, openDrawer, false);
+    }
+
+    /** Copia de un ticket ya emitido: lleva la palabra DUPLICADO y no abre el cajón. */
+    public void printDuplicate(TradeDto tradeDto, String ip, int port) throws Exception {
+        print(tradeDto, ip, port, false, true);
+    }
+
+    private void print(TradeDto tradeDto, String ip, int port, boolean openDrawer, boolean duplicate) throws Exception {
         ByteArrayOutputStream buffer = new ByteArrayOutputStream();
 
         // Inicializar impresora
@@ -111,7 +129,15 @@ public class TicketPrinterService {
         buffer.write((businessName + "\n").getBytes("CP437"));
         buffer.write((street + "\n").getBytes("CP437"));
         buffer.write(("NIF : " + nif + "\n").getBytes("CP437"));
-        buffer.write("FACTURA SIMPLIFICADA\n\n".getBytes("CP437"));
+        boolean refund = tradeDto.getRefundOfId() != null;
+        buffer.write((refund ? "FACTURA SIMPLIFICADA RECTIFICATIVA\n" : "FACTURA SIMPLIFICADA\n").getBytes("CP437"));
+        if (duplicate) {
+            buffer.write("DUPLICADO\n".getBytes("CP437"));
+        }
+        if ("CANCELLED".equals(tradeDto.getStatus())) {
+            buffer.write("*** ANULADA ***\n".getBytes("CP437"));
+        }
+        buffer.write("\n".getBytes("CP437"));
 
         // Alineación izquierda
         buffer.write(new byte[] { 0x1B, 0x61, 0x00, 0x1B, 0x45, 0x00 });
@@ -119,7 +145,16 @@ public class TicketPrinterService {
         SimpleDateFormat sdf = new SimpleDateFormat("dd/MM/yyyy HH:mm");
         String numero = tradeDto.getInvoiceNumber() != null ? tradeDto.getInvoiceNumber() : String.valueOf(tradeDto.getId());
         buffer.write(("Nro : " + numero + "\n").getBytes("CP437"));
-        buffer.write(("Fecha : " + sdf.format(tradeDto.getDate()) + "\n\n").getBytes("CP437"));
+        buffer.write(("Fecha : " + sdf.format(tradeDto.getDate()) + "\n").getBytes("CP437"));
+        if (refund) {
+            String original = tradeDto.getRefundOfNumber() != null ? tradeDto.getRefundOfNumber()
+                    : String.valueOf(tradeDto.getRefundOfId());
+            buffer.write(("Devolucion de : " + original + "\n").getBytes("CP437"));
+            if (tradeDto.getRefundReason() != null) {
+                buffer.write(("Motivo : " + tradeDto.getRefundReason() + "\n").getBytes("CP437"));
+            }
+        }
+        buffer.write("\n".getBytes("CP437"));
 
         buffer.write("------------------------------------------------\n".getBytes("CP437"));
         buffer.write("DESCRIPCION                   PRECIO CANT  TOTAL\n".getBytes("CP437"));
@@ -139,6 +174,9 @@ public class TicketPrinterService {
                     spaces = 1;
                 buffer.write((nombre.toUpperCase() + " ".repeat(spaces) + rightPart + "\n")
                         .getBytes(StandardCharsets.US_ASCII));
+                if (line.getDiscount() != null && line.getDiscount().signum() != 0) {
+                    buffer.write(amountLine("  Descuento incluido", line.getDiscount().negate()));
+                }
             }
 
             // Desglose de IGIC por tipo
@@ -155,6 +193,9 @@ public class TicketPrinterService {
                         e.getKey(), e.getValue()[0], e.getValue()[1]).getBytes(StandardCharsets.US_ASCII));
             }
             buffer.write("\n".getBytes("CP437"));
+            if (!refund && tradeDto.getDiscountTotal() != null && tradeDto.getDiscountTotal().signum() > 0) {
+                buffer.write(amountLine("Descuentos:", tradeDto.getDiscountTotal().negate()));
+            }
             buffer.write(String.format(java.util.Locale.US, "TOTAL:        %33.2f\n", tradeDto.getTotal())
                     .getBytes(StandardCharsets.US_ASCII));
         } else {
@@ -194,7 +235,7 @@ public class TicketPrinterService {
 
         buffer.write("\n\n".getBytes("CP437"));
         buffer.write(HEADER);
-        buffer.write("Gracias por su compra!\n".getBytes("CP437"));
+        buffer.write((refund ? "Importe devuelto\n" : "Gracias por su compra!\n").getBytes("CP437"));
         buffer.write("\n\n\n\n".getBytes("CP437"));
         buffer.write(CUT);
         if (openDrawer) {
@@ -248,10 +289,92 @@ public class TicketPrinterService {
         buffer.write(new byte[] { 0x1B, 0x45, 0x00 });
         buffer.write(amountLine("Efectivo (" + report.getCashCount() + "):", report.getCashTotal()));
         buffer.write(amountLine("Tarjeta (" + report.getCardCount() + "):", report.getCardTotal()));
+        if (report.getRefundCount() > 0) {
+            buffer.write(amountLine("Devoluciones ya restadas (" + report.getRefundCount() + "):",
+                    report.getRefundTotal().negate()));
+        }
         buffer.write("\n\n\n\n".getBytes("CP437"));
         buffer.write(CUT);
 
         send(ip, port, buffer.toByteArray());
+    }
+
+    /** Hoja de caja: apertura, movimientos, esperado, contado y descuadre. No es una factura. */
+    public void printCashSession(CashDtos.Session s, String ip, int port) throws Exception {
+        ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+        boolean closed = "CLOSED".equals(s.status());
+        buffer.write(INITIALIZE);
+        buffer.write(HEADER);
+        buffer.write((businessName + "\n").getBytes("CP437"));
+        buffer.write(((closed ? "CIERRE DE CAJA N. " : "CAJA ABIERTA N. ") + s.id() + "\n").getBytes("CP437"));
+        buffer.write("DOCUMENTO NO FISCAL - NO ES UNA FACTURA\n\n".getBytes("CP437"));
+        buffer.write(LEFT);
+        buffer.write(textLine("Apertura: " + localTime(s.openedAt()) + "  " + orEmpty(s.openedBy())));
+        if (closed) {
+            buffer.write(textLine("Cierre:   " + localTime(s.closedAt()) + "  " + orEmpty(s.closedBy())));
+        }
+        buffer.write(SEPARATOR);
+        buffer.write(amountLine("Fondo inicial", s.openingFloat()));
+        buffer.write(amountLine("Ventas en efectivo", s.cashSales()));
+        if (s.cashRefunds().signum() != 0) {
+            buffer.write(amountLine("Devoluciones en efectivo", s.cashRefunds().negate()));
+        }
+        if (s.cashCancelled().signum() != 0) {
+            buffer.write(amountLine("Ventas anuladas en efectivo", s.cashCancelled().negate()));
+        }
+        for (CashDtos.Movement m : s.movements()) {
+            boolean in = "IN".equals(m.type());
+            String reason = (in ? "Entrada: " : "Retirada: ") + m.reason();
+            buffer.write(amountLine(reason.length() > 36 ? reason.substring(0, 36) : reason,
+                    in ? m.amount() : m.amount().negate()));
+        }
+        buffer.write(BOLD_ON);
+        buffer.write(amountLine("EFECTIVO ESPERADO", s.expectedCash()));
+        if (closed) {
+            buffer.write(amountLine("EFECTIVO CONTADO", s.countedCash()));
+            buffer.write(amountLine(differenceLabel(s.difference()), s.difference()));
+        }
+        buffer.write(BOLD_OFF);
+        buffer.write(SEPARATOR);
+        buffer.write(amountLine("Ventas con tarjeta", s.cardSales()));
+        if (s.cardRefunds().signum() != 0) {
+            buffer.write(amountLine("Devoluciones con tarjeta", s.cardRefunds().negate()));
+        }
+        if (s.cardCancelled().signum() != 0) {
+            buffer.write(amountLine("Ventas anuladas con tarjeta", s.cardCancelled().negate()));
+        }
+        if (s.countedCard() != null) {
+            buffer.write(amountLine("Total del datafono", s.countedCard()));
+            buffer.write(amountLine(differenceLabel(s.cardDifference()), s.cardDifference()));
+        }
+        buffer.write(SEPARATOR);
+        buffer.write(textLine("Ventas: " + s.salesCount()));
+        if (s.nextFloat() != null) {
+            buffer.write(amountLine("Queda en el cajon", s.nextFloat()));
+            buffer.write(amountLine("Se retira", s.countedCash().subtract(s.nextFloat())));
+        }
+        if (s.note() != null) {
+            buffer.write(textLine("Nota: " + s.note()));
+        }
+        buffer.write("\n\n\n\n".getBytes("CP437"));
+        buffer.write(CUT);
+        send(ip, port, buffer.toByteArray());
+    }
+
+    private static String differenceLabel(java.math.BigDecimal d) {
+        return d.signum() == 0 ? "DESCUADRE" : d.signum() < 0 ? "DESCUADRE (falta)" : "DESCUADRE (sobra)";
+    }
+
+    private static String localTime(java.time.Instant t) {
+        return SHEET_TIME.format(t.atZone(SHEET_ZONE));
+    }
+
+    private static String orEmpty(String s) {
+        return s == null ? "" : s;
+    }
+
+    private static byte[] textLine(String s) throws IOException {
+        return (s + "\n").getBytes("CP437");
     }
 
     /** Línea "etiqueta ............ importe" con el importe alineado a la derecha. */

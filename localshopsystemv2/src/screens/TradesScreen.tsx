@@ -21,7 +21,7 @@ const TradesScreen = (props: Props) => {
       <PageHeader
         eyebrow="Día a día"
         title="Ventas"
-        sub="Cada venta tiene un número correlativo. Una venta no se borra: si te equivocas, anúlala y quedará registrada."
+        sub="Busca por número, producto o fecha. Abre una venta para reimprimir el ticket o devolver una parte. Las ventas no se borran: si te equivocas, anúlala y quedará registrada."
       />
       <VerifactuBanner token={token} />
       <TradePagination token={token} />

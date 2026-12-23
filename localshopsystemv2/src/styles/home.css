@@ -197,6 +197,14 @@
   overflow: visible;
 }
 
+.home-art img {
+  display: block;
+  width: 100%;
+  max-height: 460px;
+  object-fit: cover;
+  border-radius: var(--radius-lg);
+}
+
 /* ---------- Listado de secciones ---------- */
 .home-section-head {
   display: flex;
@@ -323,6 +331,11 @@
   color: var(--muted);
 }
 
+.home-line {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
 .home-line.is-new {
   font-weight: 700;
   color: var(--accent);
@@ -356,6 +369,56 @@
   line-height: 1.55;
   color: var(--text);
   border-left: 2px solid var(--accent);
+}
+
+/* Fotos de una sección */
+.home-photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.home-photos.is-single {
+  grid-template-columns: minmax(0, 520px);
+}
+
+.home-photos figure {
+  margin: 0;
+}
+
+.home-photos figure.is-broken {
+  display: none;
+}
+
+.home-photos a {
+  display: block;
+  overflow: hidden;
+  border-radius: var(--radius);
+}
+
+.home-photos img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  background: var(--surface-2);
+  transition: transform 0.4s var(--ease);
+}
+
+.home-photos.is-single img {
+  aspect-ratio: 16 / 10;
+}
+
+.home-photos a:hover img {
+  transform: scale(1.03);
+}
+
+.home-photos figcaption {
+  margin-top: 6px;
+  font-size: 0.86rem;
+  line-height: 1.4;
+  color: var(--muted);
 }
 
 /* ---------- Noticias ---------- */

@@ -1,14 +1,19 @@
 package es.jonay.kb.shopsystem.model.entities;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
+import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 
 /**
@@ -43,6 +48,17 @@ public class Item {
     /** Coste de compra actual (sin IGIC). 0 = desconocido. */
     @Column(name = "cost_price", nullable = false, precision = 10, scale = 2)
     private BigDecimal cost = BigDecimal.ZERO;
+
+    /** Precios por cantidad (ver {@link PriceTier}). */
+    @ElementCollection
+    @CollectionTable(name = "item_price_tiers", joinColumns = @JoinColumn(name = "item_id"))
+    @OrderBy("minQuantity ASC")
+    @org.hibernate.annotations.BatchSize(size = 100)
+    private List<PriceTier> priceTiers = new ArrayList<>();
+
+    /** Posición entre los botones rápidos de «Vender» (null = no es botón rápido). */
+    @Column(name = "quick_position")
+    private Integer quickPosition;
 
     /** Solo ventas anteriores a las líneas de venta (tabla trades_items). */
     @ManyToMany(mappedBy = "items")
@@ -130,6 +146,22 @@ public class Item {
 
     public void setCost(BigDecimal cost) {
         this.cost = cost;
+    }
+
+    public List<PriceTier> getPriceTiers() {
+        return priceTiers;
+    }
+
+    public void setPriceTiers(List<PriceTier> priceTiers) {
+        this.priceTiers = priceTiers;
+    }
+
+    public Integer getQuickPosition() {
+        return quickPosition;
+    }
+
+    public void setQuickPosition(Integer quickPosition) {
+        this.quickPosition = quickPosition;
     }
 
     @Override

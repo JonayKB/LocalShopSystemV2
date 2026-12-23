@@ -57,6 +57,7 @@ const ItemSearcher = (props: Props) => {
                     value={text}
                     onChange={(e) => setText(e.target.value)}
                     aria-label="Buscar productos"
+                    data-barcode-entry=""
                 />
             </div>
 

@@ -53,6 +53,9 @@ El esquema lo gestiona **Flyway** (`shopsystem/src/main/resources/db/migration` 
 - **V2** añade el historial de precios, el libro de movimientos de stock, coste y categoría en las
   líneas de venta, los refresh tokens, etc. Es *adaptativa*: comprueba el estado real antes de
   tocar nada y se puede volver a ejecutar sin duplicar datos.
+- **V5** añade cobros sin duplicados, descuentos, precio por cantidad, devoluciones y botones rápidos;
+  **V6**, la caja (apertura, movimientos y cierre); **V7**, las secciones de la web, con el contenido
+  que antes estaba escrito en el código.
 - Las migraciones se aplican **solas al arrancar** la API.
 
 Reglas:
@@ -127,5 +130,12 @@ api/        DTOs, seguridad (JWT), excepciones, tareas programadas
   movimiento con el saldo resultante.
 - Las **ventas** guardan una copia de cada línea (precio, IGIC, coste y categoría de ese momento):
   cambiar después un producto nunca altera ventas ni informes pasados.
+- Un **cobro** lleva un identificador (`requestId`) que genera la web: repetirlo devuelve la venta ya
+  guardada en vez de crear otra. Las devoluciones funcionan igual.
+- Los **precios por cantidad y descuentos** se calculan en `SalePricing.java`; `utils/pricing.ts` repite
+  las cuentas para enseñar el total antes de cobrar. Si se cambia una regla, hay que cambiar las dos.
+- Una **devolución** es una venta con importes negativos y serie propia (`INVOICE_REFUND_SERIES`, por
+  defecto `R`), enlazada a la original.
+- El **cierre de caja** solo cuenta las ventas hechas con la caja abierta.
 - Los **informes** se calculan con esas líneas y en la zona horaria de la tienda (`SHOP_TIMEZONE`,
   por defecto `Atlantic/Canary`).

@@ -22,7 +22,7 @@ public interface IGraphsRepository extends JpaRepository<Trade, Long> {
     @Query("""
             SELECT new es.jonay.kb.shopsystem.api.dto.analytics.SaleLineRow(
                 t.id, t.date, t.paymentMethod, l.itemId, l.description, l.categoryName,
-                l.quantity, l.lineTotal, l.taxBase, l.taxAmount, l.unitCost)
+                l.quantity, l.lineTotal, l.taxBase, l.taxAmount, l.unitCost, t.refundOf.id)
             FROM TradeLine l JOIN l.trade t
             WHERE t.status = es.jonay.kb.shopsystem.model.entities.TradeStatus.ISSUED
               AND t.date >= :from AND t.date < :to
@@ -34,6 +34,7 @@ public interface IGraphsRepository extends JpaRepository<Trade, Long> {
             SELECT COUNT(t), COALESCE(SUM(t.total), 0)
             FROM Trade t
             WHERE t.status = es.jonay.kb.shopsystem.model.entities.TradeStatus.CANCELLED
+              AND t.refundOf IS NULL
               AND t.date >= :from AND t.date < :to
             """)
     List<Object[]> cancelledSummary(@Param("from") Date from, @Param("to") Date to);

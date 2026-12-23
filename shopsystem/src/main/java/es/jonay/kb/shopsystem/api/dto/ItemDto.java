@@ -1,7 +1,10 @@
 package es.jonay.kb.shopsystem.api.dto;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Objects;
+
+import es.jonay.kb.shopsystem.model.entities.PriceTier;
 
 /**
  * Producto en la API. price = precio de venta (IGIC incluido); net = coste (sin IGIC).
@@ -23,6 +26,8 @@ public class ItemDto {
      * diferencia (stock - originalStock): una venta hecha mientras tanto no se "deshace".
      */
     private Integer originalStock;
+    /** Precios por cantidad. Al guardar: null = no tocar los que tenga; lista vacía = quitarlos. */
+    private List<PriceTier> priceTiers;
 
     public ItemDto() {
     }
@@ -125,6 +130,14 @@ public class ItemDto {
 
     public void setOriginalStock(Integer originalStock) {
         this.originalStock = originalStock;
+    }
+
+    public List<PriceTier> getPriceTiers() {
+        return priceTiers;
+    }
+
+    public void setPriceTiers(List<PriceTier> priceTiers) {
+        this.priceTiers = priceTiers;
     }
 
     @Override

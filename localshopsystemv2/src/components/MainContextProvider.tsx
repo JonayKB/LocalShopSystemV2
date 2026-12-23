@@ -2,28 +2,22 @@ import React, { Dispatch, ReactNode, SetStateAction, useCallback, useEffect, use
 import { getAccessToken, TOKENS_CHANGED_EVENT } from '../utils/authStorage';
 import Category from '../models/Category';
 import Item from '../models/Item';
+import { addItem, loadSale, Sale, saveSale } from '../utils/basket';
 
 type Props = {
     children: ReactNode;
 };
-
-/** Una línea de la venta en curso. */
-export type BasketLine = { item: Item; quantity: number };
-
-/** Venta en curso, por código de producto (orden de inserción = orden en el carrito). */
-export type Basket = Map<number, BasketLine>;
 
 interface MainContextType {
     categories: Category[];
     setCategories: Dispatch<SetStateAction<Category[]>>;
     token: string | null;
     setToken: Dispatch<SetStateAction<string | null>>;
-    basketItems: Basket;
-    setBasketItems: Dispatch<SetStateAction<Basket>>;
+    /** Venta en curso. Se guarda en el navegador: sobrevive a recargas y reinicios. */
+    sale: Sale;
+    setSale: Dispatch<SetStateAction<Sale>>;
     openBasket: boolean;
     setOpenBasket: Dispatch<SetStateAction<boolean>>;
-    /** Fija la cantidad de un producto (0 o menos lo quita). */
-    updateBasket: (item: Item, quantity: number) => void;
     openAddItemModal: Item | null;
     setOpenAddItemModal: Dispatch<SetStateAction<Item | null>>;
     /** Suma una unidad del producto. */
@@ -40,41 +34,22 @@ const MainContextProvider = (props: Props) => {
         window.addEventListener(TOKENS_CHANGED_EVENT, sync);
         return () => window.removeEventListener(TOKENS_CHANGED_EVENT, sync);
     }, []);
-    const [basketItems, setBasketItems] = useState<Basket>(() => new Map());
+    const [sale, setSale] = useState<Sale>(loadSale);
+    useEffect(() => saveSale(sale), [sale]);
     const [openBasket, setOpenBasket] = useState(false);
     const [openAddItemModal, setOpenAddItemModal] = useState<Item | null>(null);
 
-    const updateBasket = useCallback((item: Item, quantity: number) => {
-        setBasketItems(prev => {
-            const next = new Map(prev);
-            if (quantity > 0) {
-                next.set(item.id, { item: prev.get(item.id)?.item ?? item, quantity });
-            } else {
-                next.delete(item.id);
-            }
-            return next;
-        });
-    }, []);
-
-    const addItemToBasket = useCallback((item: Item) => {
-        setBasketItems(prev => {
-            const next = new Map(prev);
-            const line = prev.get(item.id);
-            next.set(item.id, { item: line?.item ?? item, quantity: (line?.quantity ?? 0) + 1 });
-            return next;
-        });
-    }, []);
+    const addItemToBasket = useCallback((item: Item) => setSale(prev => addItem(prev, item)), []);
 
     const contextValues = {
         categories,
         setCategories,
         token,
         setToken,
-        basketItems,
-        setBasketItems,
+        sale,
+        setSale,
         openBasket,
         setOpenBasket,
-        updateBasket,
         openAddItemModal,
         setOpenAddItemModal,
         addItemToBasket,

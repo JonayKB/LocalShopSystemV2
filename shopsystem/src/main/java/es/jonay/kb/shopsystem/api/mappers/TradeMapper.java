@@ -24,9 +24,7 @@ public interface TradeMapper {
         dto.setDate(trade.getDate());
         dto.setSeries(trade.getSeries());
         dto.setNumber(trade.getNumber());
-        if (trade.getSeries() != null && trade.getNumber() != null) {
-            dto.setInvoiceNumber(String.format("%s-%06d", trade.getSeries(), trade.getNumber()));
-        }
+        dto.setInvoiceNumber(invoiceNumber(trade));
         dto.setStatus(trade.getStatus() != null ? trade.getStatus().name() : null);
         dto.setPaymentMethod(trade.getPaymentMethod() != null ? trade.getPaymentMethod().name() : PaymentMethod.CASH.name());
         dto.setCancelledAt(trade.getCancelledAt());
@@ -34,6 +32,12 @@ public interface TradeMapper {
         dto.setTotalBase(trade.getTotalBase());
         dto.setTotalTax(trade.getTotalTax());
         dto.setTotal(trade.getTotal());
+        dto.setDiscountTotal(trade.getDiscountTotal());
+        if (trade.getRefundOf() != null) {
+            dto.setRefundOfId(trade.getRefundOf().getId());
+            dto.setRefundOfNumber(invoiceNumber(trade.getRefundOf()));
+            dto.setRefundReason(trade.getRefundReason());
+        }
         for (TradeLine line : trade.getLines()) {
             dto.getLines().add(toLineDto(line));
         }
@@ -50,9 +54,19 @@ public interface TradeMapper {
         return dto;
     }
 
+    /** Número legible ("T-000123") o null en ventas antiguas sin serie. */
+    static String invoiceNumber(Trade trade) {
+        return trade.getSeries() != null && trade.getNumber() != null
+                ? String.format("%s-%06d", trade.getSeries(), trade.getNumber())
+                : null;
+    }
+
     default TradeLineDto toLineDto(TradeLine line) {
         TradeLineDto dto = new TradeLineDto();
+        dto.setId(line.getId());
         dto.setItemId(line.getItemId());
+        dto.setListPrice(line.getListPrice());
+        dto.setDiscount(line.getDiscount());
         dto.setDescription(line.getDescription());
         dto.setQuantity(line.getQuantity());
         dto.setUnitPrice(line.getUnitPrice());
